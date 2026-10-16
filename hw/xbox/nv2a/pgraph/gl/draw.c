@@ -150,7 +150,7 @@ void pgraph_gl_clear_surface(NV2AState *d, uint32_t parameter)
     if (r->zeta_binding) {
         r->zeta_binding->cleared = full_clear && write_zeta;
     }
-    
+
     pg->clearing = false;
 }
 
@@ -600,6 +600,5 @@ static void pgraph_gl_flush_draw_inner(NV2AState *d)
         UWP_PROF_END(PF_GLDRAW, t_gld); }
     } else {
         NV2A_GL_DPRINTF(true, "EMPTY NV097_SET_BEGIN_END");
-        NV2A_UNCONFIRMED("EMPTY NV097_SET_BEGIN_END");
     }
 }
