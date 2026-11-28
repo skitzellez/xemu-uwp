@@ -59,6 +59,7 @@ typedef struct PshState {
     uint32_t alpha_inputs[8], alpha_outputs[8];
 
     bool point_sprite;
+    bool light_two_side;
     bool rect_tex[4];
     /* TEX_CHANNEL_* signs in the low nibble, TEX_KIND_* above. One byte per unit, in the place of
      * the former (always false) snorm_tex: plain unsigned textures stay 0, so the shader state of

@@ -34,11 +34,16 @@ typedef struct FixedFunctionVshState {
     enum VshFoggen foggen;
     enum VshSkinning skinning;
     bool lighting;
+    bool light_two_side;
     enum VshLight light[NV2A_MAX_LIGHTS];
     enum MaterialColorSource emission_src;
     enum MaterialColorSource ambient_src;
     enum MaterialColorSource diffuse_src;
     enum MaterialColorSource specular_src;
+    enum MaterialColorSource back_emission_src;
+    enum MaterialColorSource back_ambient_src;
+    enum MaterialColorSource back_diffuse_src;
+    enum MaterialColorSource back_specular_src;
     bool local_eye;
     bool texgen_infinite_viewer;
 } FixedFunctionVshState;
@@ -98,7 +103,6 @@ bool uwp_texgen_in_state(void);
     DECL(S, ltc1, vec4, NV2A_LTC1_COUNT)                     \
     DECL(S, ltctxa, vec4, NV2A_LTCTXA_COUNT)                 \
     DECL(S, ltctxb, vec4, NV2A_LTCTXB_COUNT)                 \
-    DECL(S, material_alpha, float, 1)                        \
     DECL(S, pointParams, float, 8)                           \
     DECL(S, uwpPointSize, float, 1)                          \
     DECL(S, uwpTexMatOn, int, 4)                             \
