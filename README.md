@@ -39,7 +39,7 @@
 
 > [!NOTE]
 > **No games, Microsoft BIOS files or keys are included.** A free, open-source BIOS
-> ([SpiritBoot](https://github.com/Mainkill1/SpiritBoot)) comes along so games start without anything of yours;
+> ([OXOS](https://github.com/kooscode/oxos)) comes along so games start without anything of yours;
 > online play needs your own Xbox files.
 
 ## ✨ Highlights
@@ -162,6 +162,7 @@ Thank you for playing. 💙
 - **New graphics** (the Direct3D 12 renderer and presenter) by **[danprice142](https://github.com/danprice142/xemu-uwp)**,
   from his own Xbox port of xemu.
 - [XboxEmulationHub](https://github.com/XboxEmulationHub) for SDL3-uwp and mesa-uwp;
-  [SpiritBoot](https://github.com/Mainkill1/SpiritBoot) for the free BIOS.
+  [OXOS](https://github.com/kooscode/oxos) by kooscode for the free BIOS (before 0.9.1018.179:
+  [SpiritBoot](https://github.com/Mainkill1/SpiritBoot) by Mainkill1).
 
 GPL-2.0, like xemu. The original xemu README is in [README.rst](README.rst) and at [xemu.app](https://xemu.app).
