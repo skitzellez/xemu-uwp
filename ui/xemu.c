@@ -6140,15 +6140,127 @@ static bool uwp_new_hdd(const char *folder, const char *own, const char *name)
  * is used with it (as for a player who has no Xbox files at all). It keeps the free BIOS's hard disk
  * (xbox_hdd_free.qcow2), so saves made there before stay. Owner 2026-11-28: OXOS replaces SpiritBoot for good.
  */
+#define UWP_OXOS_SHA256 "1aa8924d66d8c811c1755a8ffda6ccfab6f6f66df8861177c9ff0894467ea172"
+#define UWP_OXOS_SIZE (1024 * 1024)
+#define UWP_OXOS_URL_PATH L"/fixes/xemu/oxos/bios_" UWP_OXOS_VERSION_W L".bin"
+#define UWP_OXOS_VERSION_W L"v0.5.10"
+
+/* whether a file is this OXOS release (size and checksum) */
+static bool uwp_oxos_good(const guchar *data, gsize len)
+{
+    if (len != UWP_OXOS_SIZE) {
+        return false;
+    }
+    gchar *sum = g_compute_checksum_for_data(G_CHECKSUM_SHA256, data, len);
+    bool ok = sum && !strcmp(sum, UWP_OXOS_SHA256);
+    g_free(sum);
+    return ok;
+}
+
+/*
+ * A package installed before OXOS (a player who got the newer xemu by self-update) has no oxos folder: the
+ * same unmodified release image is fetched once from Game Vault's server (cdn.gamevault.fyi, 1 MB), checked
+ * against its SHA-256 and kept in the shared Xbox folder (games\xbox-system\oxos\), so later starts need no
+ * internet. Returns the kept file's path, or NULL.
+ */
+static char *uwp_oxos_kept(void)
+{
+    char *sys = uwp_system_folder();
+    char *own = SDL_GetPrefPath("xemu", "xemu");
+    const char *dirs[] = { sys, own };
+    char *found = NULL;
+    for (int d = 0; d < 2 && !found; d++) {
+        if (!dirs[d]) {
+            continue;
+        }
+        char *path = g_strdup_printf("%soxos\\bios_" UWP_OXOS_VERSION ".bin", dirs[d]);
+        gchar *data = NULL;
+        gsize len = 0;
+        if (g_file_get_contents(path, &data, &len, NULL) && uwp_oxos_good((const guchar *)data, len)) {
+            found = path;
+        } else {
+            g_free(path);
+        }
+        g_free(data);
+    }
+    if (!found) {
+        HINTERNET s = WinHttpOpen(L"GameVault-xemu/1", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
+                                  WINHTTP_NO_PROXY_BYPASS, 0);
+        HINTERNET c = NULL, q = NULL;
+        DWORD status = 0, slen = sizeof(status);
+        GByteArray *got = NULL;
+        if (s) {
+            WinHttpSetTimeouts(s, 10000, 10000, 15000, 15000);
+            c = WinHttpConnect(s, L"cdn.gamevault.fyi", INTERNET_DEFAULT_HTTPS_PORT, 0);
+        }
+        if (c) {
+            q = WinHttpOpenRequest(c, L"GET", UWP_OXOS_URL_PATH, NULL, WINHTTP_NO_REFERER,
+                                   WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE);
+        }
+        if (q && WinHttpSendRequest(q, WINHTTP_NO_ADDITIONAL_HEADERS, 0, NULL, 0, 0, 0) &&
+            WinHttpReceiveResponse(q, NULL) &&
+            WinHttpQueryHeaders(q, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                                WINHTTP_HEADER_NAME_BY_INDEX, &status, &slen, WINHTTP_NO_HEADER_INDEX) &&
+            status == 200) {
+            uint8_t buf[16384];
+            DWORD n = 0;
+            got = g_byte_array_new();
+            while (WinHttpReadData(q, buf, sizeof(buf), &n) && n > 0 && got->len + n <= UWP_OXOS_SIZE) {
+                g_byte_array_append(got, buf, n);
+            }
+        }
+        if (q) WinHttpCloseHandle(q);
+        if (c) WinHttpCloseHandle(c);
+        if (s) WinHttpCloseHandle(s);
+        if (got && uwp_oxos_good(got->data, got->len)) {
+            for (int d = 0; d < 2 && !found; d++) {
+                if (!dirs[d]) {
+                    continue;
+                }
+                char *dir = g_strdup_printf("%soxos", dirs[d]);
+                char *path = g_strdup_printf("%s\\bios_" UWP_OXOS_VERSION ".bin", dir);
+                g_mkdir_with_parents(dir, 0755);
+                if (g_file_set_contents(path, (const gchar *)got->data, got->len, NULL)) {
+                    uwp_log("BIOS: the free OXOS " UWP_OXOS_VERSION " downloaded once and kept (%s)", path);
+                    found = path;
+                } else {
+                    g_free(path);
+                }
+                g_free(dir);
+            }
+        } else {
+            uwp_log("BIOS: the free OXOS could not be downloaded (status %lu, %u bytes)",
+                    (unsigned long)status, got ? got->len : 0);
+        }
+        if (got) {
+            g_byte_array_unref(got);
+        }
+    }
+    g_free(sys);
+    SDL_free(own);
+    return found;
+}
+
 static bool uwp_use_free_bios(void)
 {
     char *path = g_strdup_printf("%soxos\\bios_" UWP_OXOS_VERSION ".bin", SDL_GetBasePath());
     bool ok = uwp_file_exists(path);
+    if (!ok) {
+        char *kept = uwp_oxos_kept();
+        if (kept) {
+            g_free(path);
+            path = kept;
+            ok = true;
+        } else {
+            xemu_queue_notification("The free Xbox BIOS needs the internet once to download.\n"
+                                    "Connect the console, then start the game again");
+        }
+    }
     if (ok) {
         uwp_set_path(&g_config.sys.files.flashrom_path, "BIOS (the free OXOS " UWP_OXOS_VERSION ")", path);
         xemu_settings_set_string(&g_config.sys.files.bootrom_path, "");
     } else {
-        uwp_log("BIOS: the free OXOS is missing from the package (%s)", path);
+        uwp_log("BIOS: the free OXOS is not in the package (%s) and none is kept", path);
     }
     g_free(path);
     return ok;
