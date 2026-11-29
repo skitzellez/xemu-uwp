@@ -3044,6 +3044,14 @@ static struct {
  * is written the first time it shows a picture; a black start with a BIOS that never did names the file as the
  * likely cause. uwp_bios_ok -1: not known (free BIOS, or the file could not be read).
  */
+/* the free OXOS BIOS that comes with the package (oxos\bios_<version>.bin next to xemu.exe), by its path */
+#define UWP_OXOS_VERSION "v0.5.10"
+static bool uwp_is_free_bios(const char *f)
+{
+    /* uwp_set_path stores it with '/' */
+    return f && (strstr(f, "/oxos/bios_") || strstr(f, "\\oxos\\bios_"));
+}
+
 static int uwp_bios_ok = -2; /* -2: not looked at yet */
 static char *uwp_bios_mark;
 static void uwp_bios_check(void)
@@ -3055,7 +3063,7 @@ static void uwp_bios_check(void)
     const char *f = g_config.sys.files.flashrom_path;
     gchar *data = NULL;
     gsize len = 0;
-    if (!f || !*f || strstr(f, "SpiritBoot") || !g_file_get_contents(f, &data, &len, NULL)) {
+    if (!f || !*f || uwp_is_free_bios(f) || !g_file_get_contents(f, &data, &len, NULL)) {
         return;
     }
     gchar *md5 = g_compute_checksum_for_data(G_CHECKSUM_MD5, (const guchar *)data, len);
@@ -3079,7 +3087,7 @@ static void uwp_bios_drew(void)
 /* what the player reads on the black screen */
 static void uwp_watch_tell(void)
 {
-    bool free_bios = strstr(g_config.sys.files.flashrom_path ? g_config.sys.files.flashrom_path : "", "SpiritBoot");
+    bool free_bios = uwp_is_free_bios(g_config.sys.files.flashrom_path);
     uwp_bios_check();
     xemu_queue_notification(free_bios
         ? "No picture: the free Xbox BIOS cannot start this game yet.\n"
@@ -3174,7 +3182,7 @@ static void uwp_watch_second(void)
         uwp_watch_tell();
         return;
     }
-    if (strstr(g_config.sys.files.flashrom_path ? g_config.sys.files.flashrom_path : "", "SpiritBoot")) {
+    if (uwp_is_free_bios(g_config.sys.files.flashrom_path)) {
         uwp_watch_tell();
     }
     uwp_event("no picture 25 s after the start: restarting the emulated console once");
@@ -4393,8 +4401,8 @@ static void uwp_story_start(int w, int h)
     uwp_event("screen %dx%d; memory allowed %u MB (%s)", w, h, total,
               total >= 3000 ? "App type Game: good" : "App type App? Set it to Game in Dev Home");
     uwp_event("BIOS: %s; hard disk: %s",
-              strstr(g_config.sys.files.flashrom_path ? g_config.sys.files.flashrom_path : "", "SpiritBoot")
-                  ? "the free one (offline only)" : "the player's own",
+              uwp_is_free_bios(g_config.sys.files.flashrom_path)
+                  ? "the free one (OXOS " UWP_OXOS_VERSION ")" : "the player's own",
               g_config.sys.files.hdd_path && strstr(g_config.sys.files.hdd_path, "/xbox/")
                   ? "the copy on the USB drive (no disk on the console)" : "the console's");
 }
@@ -6127,24 +6135,20 @@ static bool uwp_new_hdd(const char *folder, const char *own, const char *name)
 }
 
 /*
- * The free SpiritBoot BIOS shipped in the package (GPL-2.0, github.com/Mainkill1/SpiritBoot,
- * release v1.0.0, see spiritboot\README.txt next to xemu.exe). It boots without the MCPX boot
- * ROM. It cannot do Xbox Live / Insignia (no Microsoft keys), and its saves do not work with a
- * Microsoft BIOS and the other way round, which is why it gets a hard disk of its own.
+ * The free OXOS BIOS shipped in the package (GPL-2.0 clean-room kernel + BIOS, github.com/kooscode/oxos,
+ * release UWP_OXOS_VERSION, see oxos\README.txt next to xemu.exe). It starts without the MCPX boot ROM, so none
+ * is used with it (as for a player who has no Xbox files at all). It keeps the free BIOS's hard disk
+ * (xbox_hdd_free.qcow2), so saves made there before stay. Owner 2026-11-28: OXOS replaces SpiritBoot for good.
  */
 static bool uwp_use_free_bios(void)
 {
-    bool big = g_config.sys.mem_limit == CONFIG_SYS_MEM_LIMIT_128;
-    char *path = g_strdup_printf("%sspiritboot\\SpiritBoot-v1.0.0-%s.bin",
-                                 SDL_GetBasePath(), big ? "128MB" : "64MB");
+    char *path = g_strdup_printf("%soxos\\bios_" UWP_OXOS_VERSION ".bin", SDL_GetBasePath());
     bool ok = uwp_file_exists(path);
     if (ok) {
-        uwp_set_path(&g_config.sys.files.flashrom_path, "BIOS (the free SpiritBoot)", path);
-        if (!uwp_file_exists(g_config.sys.files.bootrom_path)) {
-            xemu_settings_set_string(&g_config.sys.files.bootrom_path, "");
-        }
+        uwp_set_path(&g_config.sys.files.flashrom_path, "BIOS (the free OXOS " UWP_OXOS_VERSION ")", path);
+        xemu_settings_set_string(&g_config.sys.files.bootrom_path, "");
     } else {
-        uwp_log("BIOS: the free SpiritBoot is missing from the package (%s)", path);
+        uwp_log("BIOS: the free OXOS is missing from the package (%s)", path);
     }
     g_free(path);
     return ok;
@@ -6378,7 +6382,7 @@ static void uwp_home_disk(const char *folder, const char *own)
  *    put in the publisher's folder): their BIOS with the boot ROM, their hard disk;
  *  - otherwise the free BIOS with its own hard disk, xbox_hdd_free.qcow2;
  *  - a hard disk that does not exist yet is made from the blank image.
- * xemu.toml can choose the free BIOS on purpose: flashrom_path = 'spiritboot'.
+ * xemu.toml can choose the free BIOS on purpose: flashrom_path = 'oxos' (the old 'spiritboot' also means OXOS now).
  */
 static void uwp_fill_system_files(void)
 {
@@ -6395,7 +6399,7 @@ static void uwp_fill_system_files(void)
     uwp_toml_eeprom = g_strdup(g_config.sys.files.eeprom_path ? g_config.sys.files.eeprom_path : "");
     uwp_toml_remembered = true;
 
-    bool asked_free = !g_ascii_strcasecmp(uwp_toml_bios, "spiritboot");
+    bool asked_free = !g_ascii_strcasecmp(uwp_toml_bios, "oxos") || !g_ascii_strcasecmp(uwp_toml_bios, "spiritboot");
     bool toml_bios = uwp_file_exists(uwp_toml_bios);
     bool have_mcpx = uwp_fill_one(&g_config.sys.files.bootrom_path, "boot ROM", folder, own, mcpx);
     bool own_bios = !asked_free &&
@@ -6409,7 +6413,7 @@ static void uwp_fill_system_files(void)
     if (!own_bios && !free_bios) {
         uwp_log("BIOS: none (run the Xbox setup in Game Vault)");
     }
-    uwp_log("Xbox BIOS in use: %s", own_bios ? "the player's own" : free_bios ? "free (offline only)" : "none");
+    uwp_log("Xbox BIOS in use: %s", own_bios ? "the player's own" : free_bios ? "free (OXOS " UWP_OXOS_VERSION ")" : "none");
 
     if (!uwp_file_exists(uwp_toml_hdd)) {
         const char *const *names = free_bios ? free_hdd : own_hdd;
