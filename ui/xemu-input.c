@@ -1150,6 +1150,11 @@ bool xemu_input_bind_xmu(int player_index, int expansion_slot_index,
     assert(expansion_slot_index >= 0 && expansion_slot_index < 2);
 
     ControllerState *player = bound_controllers[player_index];
+#ifdef XEMU_UWP
+    if (player == NULL) {   /* the controller left the port before the file was picked */
+        return false;
+    }
+#endif
     enum peripheral_type peripheral_type =
         player->peripheral_types[expansion_slot_index];
     if (peripheral_type != PERIPHERAL_XMU)
@@ -1210,11 +1215,35 @@ bool xemu_input_bind_xmu(int player_index, int expansion_slot_index,
     qdict_put_str(qdict1, "format", "raw");
     qdict_put_str(qdict1, "file", filename);
 
+#ifdef XEMU_UWP
+    /* a file that cannot be opened (a network place, a drive gone, in use) was error_abort: xemu stopped dead.
+       Now the slot stays empty and says why */
+    Error *err = NULL;
+    QemuOpts *drvopts =
+        qemu_opts_from_qdict(qemu_find_opts("drive"), qdict1, &err);
+    DriveInfo *dinfo = drvopts ? drive_new(drvopts, 0, &err) : NULL;
+    if (!dinfo) {
+        char *msg = g_strdup_printf("This memory unit image could not be opened:\n%s",
+                                    err ? error_get_pretty(err) : filename);
+        xemu_queue_error_message(msg);
+        g_free(msg);
+        error_free(err);
+        if (drvopts) {
+            qemu_opts_del(drvopts);
+        }
+        qobject_unref(qdict1);
+        g_free(tmp);
+        g_free((void *)xmu->filename);
+        xmu->filename = NULL;
+        return false;
+    }
+#else
     QemuOpts *drvopts =
         qemu_opts_from_qdict(qemu_find_opts("drive"), qdict1, &error_abort);
 
     DriveInfo *dinfo = drive_new(drvopts, 0, &error_abort);
     assert(dinfo);
+#endif
 
     // Create the usb-storage device
     QDict *qdict2 = qdict_new();
@@ -1233,11 +1262,32 @@ bool xemu_input_bind_xmu(int player_index, int expansion_slot_index,
     g_free(tmp);
 
     // Create the device
+#ifdef XEMU_UWP
+    QemuOpts *opts =
+        qemu_opts_from_qdict(qemu_find_opts("device"), qdict2, &err);
+    DeviceState *dev = opts ? qdev_device_add(opts, &err) : NULL;
+    if (!dev) {
+        char *msg = g_strdup_printf("The memory unit could not be put in:\n%s",
+                                    err ? error_get_pretty(err) : filename);
+        xemu_queue_error_message(msg);
+        g_free(msg);
+        error_free(err);
+        if (opts) {
+            qemu_opts_del(opts);
+        }
+        qobject_unref(qdict1);
+        qobject_unref(qdict2);
+        g_free((void *)xmu->filename);
+        xmu->filename = NULL;
+        return false;
+    }
+#else
     QemuOpts *opts =
         qemu_opts_from_qdict(qemu_find_opts("device"), qdict2, &error_abort);
 
     DeviceState *dev = qdev_device_add(opts, &error_abort);
     assert(dev);
+#endif
 
     xmu->dev = (void *)dev;
 

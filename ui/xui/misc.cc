@@ -22,6 +22,9 @@
 #include <SDL3/SDL_platform_defines.h>
 #include <filesystem>
 #include <string>
+#include <vector>
+#include <glib/gstdio.h>
+#include "../xemu-input.h"
 
 static void RunOnMainThread(std::function<void()> &&func)
 {
@@ -52,13 +55,91 @@ static void FileDialogCallbackWrapper(void *userdata,
 }
 
 #ifdef XEMU_UWP
-/* the browser picks inside the menu's frame: the choice runs like SDL's dialog answer did, later and locked */
+/* The browser picks inside the menu's frame (xemu_hud_update), on the main thread with xemu's main loop lock
+ * already held. Handing the choice to RunOnMainThread there ran it at once (SDL_RunOnMainThread on the main thread
+ * does not queue) and took that lock a second time: xemu froze for good the moment a file was picked (RobotsWake
+ * 11-25: a memory unit image). The choice now waits for the start of the next frame, where the lock is held. */
+static std::vector<std::function<void()>> g_uwp_picked;
 static FileDialogCallback UwpOnMainThread(FileDialogCallback callback)
 {
     return [callback = std::move(callback)](const char *path) {
         std::string p = path;
-        RunOnMainThread([callback, p]() { callback(p.c_str()); });
+        g_uwp_picked.push_back([callback, p]() { callback(p.c_str()); });
     };
+}
+
+void UwpRunPickedFiles(void)
+{
+    if (g_uwp_picked.empty()) {
+        return;
+    }
+    std::vector<std::function<void()>> now = std::move(g_uwp_picked);
+    g_uwp_picked.clear();
+    for (auto &f : now) {
+        f();
+    }
+}
+
+/* Game Vault test hook (only with test-links.txt beside the log): gv_pick.txt there holds "old:<file>" or
+ * "new:<file>" and puts that memory unit image in controller 1's slot A the way the menu's Image button does, the
+ * old way (the freeze) or the new one. Called inside the frame, lock held, as the browser is. */
+void UwpTestPick(void)
+{
+    static Uint64 checked;
+    if (SDL_GetTicks() - checked < 1000) {
+        return;
+    }
+    checked = SDL_GetTicks();
+    char *pref = SDL_GetPrefPath("xemu", "xemu");
+    if (!pref) {
+        return;
+    }
+    std::string file = std::string(pref) + "gv_pick.txt";
+    SDL_free(pref);
+    gchar *text = NULL;
+    if (!g_file_get_contents(file.c_str(), &text, NULL, NULL)) {
+        return;
+    }
+    g_remove(file.c_str());
+    std::string links = file.substr(0, file.size() - strlen("gv_pick.txt")) + "test-links.txt";
+    if (!g_file_test(links.c_str(), G_FILE_TEST_EXISTS)) {
+        g_free(text);
+        return;
+    }
+    g_strstrip(text);
+    std::string t = text;
+    g_free(text);
+    bool old_way = t.rfind("old:", 0) == 0;
+    if (t.size() < 5) {
+        return;
+    }
+    std::string path = t.substr(4);
+    fprintf(stderr, "Game Vault: gv_pick.txt: %s way, %s\n", old_way ? "old" : "new", path.c_str());
+    int port = -1;   /* the first controller in; slot A set to Memory Unit as the menu's drop-down does */
+    for (int i = 0; i < 4 && port < 0; i++) {
+        if (xemu_input_get_bound(i)) {
+            port = i;
+        }
+    }
+    if (port < 0) {
+        fprintf(stderr, "Game Vault: gv_pick.txt: no controller in\n");
+        return;
+    }
+    ControllerState *c = xemu_input_get_bound(port);
+    if (c->peripheral_types[0] != PERIPHERAL_XMU) {
+        g_free(c->peripherals[0]);
+        c->peripheral_types[0] = PERIPHERAL_XMU;
+        c->peripherals[0] = g_malloc0(sizeof(XmuState));
+    }
+    FileDialogCallback cb = [port](const char *p) {
+        bool ok = xemu_input_bind_xmu(port, 0, p, false);
+        fprintf(stderr, "Game Vault: gv_pick.txt: memory unit %s (port %d)\n", ok ? "in" : "not in", port + 1);
+    };
+    if (old_way) {
+        RunOnMainThread([cb, path]() { cb(path.c_str()); });
+    } else {
+        UwpOnMainThread(cb)(path.c_str());
+    }
 }
 #endif
 

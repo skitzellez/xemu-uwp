@@ -587,6 +587,10 @@ void xemu_hud_update(void)
 
     ImGui::NewFrame();
     ProcessKeyboardShortcuts();
+#ifdef XEMU_UWP
+    UwpRunPickedFiles();   /* a file picked in the browser last frame (misc.cc), with the lock held */
+    UwpTestPick();
+#endif
 
 #ifdef UWP_TEST_HUD
     if (xemu_uwp_overlay_on) {

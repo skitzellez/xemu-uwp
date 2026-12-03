@@ -45,6 +45,8 @@ enum class UwpFileBrowserMode { Open, Save, Folder };
 void UwpFileBrowserOpen(UwpFileBrowserMode mode, const SDL_DialogFileFilter *filters, int nfilters,
                         const char *default_location, FileDialogCallback callback);
 void UwpFileBrowserDraw();
+void UwpRunPickedFiles(void);   /* a file picked in the browser, at the start of the next frame (misc.cc) */
+void UwpTestPick(void);   /* test hook gv_pick.txt (misc.cc) */
 extern "C" {
 char *xemu_uwp_system_folder(void);
 char *xemu_uwp_take_eeprom(const char *picked, const char **why);
