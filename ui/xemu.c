@@ -5898,6 +5898,39 @@ static char *uwp_system_folder(void)
     return result;
 }
 
+/* Game Vault: the language the player chose there (games\vault\language.txt next to games\xbox-system\: en, pt,
+ * es, fr, de, it), so xemu's menus match it (ui/xui/gv-lang.cc). 0 = English, also when Game Vault set none. */
+int xemu_gv_language_index(void);
+int xemu_gv_language_index(void)
+{
+    static const char *const codes[] = { "en", "pt", "es", "fr", "de", "it" };
+    int index = 0;
+    char *sys = uwp_system_folder();   /* ...\games\xbox-system\ */
+    if (sys) {
+        char *cut = strstr(sys, "\\xbox-system\\");
+        if (cut) {
+            *cut = 0;
+            char *path = g_strdup_printf("%s\\vault\\language.txt", sys);
+            FILE *f = g_fopen(path, "rb");
+            char code[8] = { 0 };
+            if (f) {
+                if (fread(code, 1, 2, f) == 2) {
+                    for (int i = 0; i < 6; i++) {
+                        if (!strncmp(code, codes[i], 2)) {
+                            index = i;
+                        }
+                    }
+                }
+                fclose(f);
+            }
+            fprintf(stderr, "Game Vault: menu language %s (%s)\n", codes[index], f ? "from Game Vault" : "Game Vault set none");
+            g_free(path);
+        }
+        g_free(sys);
+    }
+    return index;
+}
+
 /*
  * Save signing keys for Game Vault (owner 2026-11-14: a USA save pack for Jet Set Radio Future did not load on the
  * Europe game). An Xbox save is signed with a key the kernel works out from the running game's certificate, so the

@@ -44,6 +44,7 @@
 #include "../xemu-xbe.h"
 
 #include "../thirdparty/fatx/fatx.h"
+#include "gv-lang.hh"
 
 #define DEFAULT_XMU_SIZE 8388608
 
@@ -207,7 +208,7 @@ void MainMenuInputView::Draw()
     ImGui::Columns(2, "", false);
     ImGui::SetColumnWidth(0, ImGui::GetWindowWidth()*0.25);
 
-    ImGui::Text("Emulated Device");
+    ImGui::Text("%s", GvT("Emulated Device"));
     ImGui::SameLine(0, 0);
     ImGui::NextColumn();
 
@@ -246,7 +247,7 @@ void MainMenuInputView::Draw()
     // Render input device combo
     //
 
-    ImGui::Text("Input Device");
+    ImGui::Text("%s", GvT("Input Device"));
     ImGui::SameLine(0, 0);
     ImGui::NextColumn();
 
@@ -483,7 +484,7 @@ void MainMenuInputView::Draw()
 
                 // Button to generate a new XMU
                 ImGui::PushID(i);
-                if (ImGui::Button("New Image", ImVec2(250, 0))) {
+                if (ImGui::Button(GvT("New Image"), ImVec2(250, 0))) {
                     int port = active;
                     int slot = i;
                     ShowSaveFileDialog(img_file_filters, 2, nullptr, [port, slot](const char *new_path) {
@@ -563,7 +564,7 @@ void MainMenuInputView::Draw()
                         .invert_axis_right_y);
         }
 
-        if (ImGui::Button("Reset to Default")) {
+        if (ImGui::Button(GvT("Reset to Default"))) {
             xemu_input_reset_input_mapping(bound_state);
         }
 
@@ -1196,7 +1197,7 @@ void MainMenuNetworkView::DrawNatOptions(bool appearing)
 
             ImGui::TableSetColumnIndex(3);
             ImGui::PushID(row);
-            if (ImGui::Button("Remove")) {
+            if (ImGui::Button(GvT("Remove"))) {
                 remove_net_nat_forward_ports(row);
             }
             ImGui::PopID();
@@ -1231,7 +1232,7 @@ void MainMenuNetworkView::DrawNatOptions(bool appearing)
         ImGui::Combo("###protocol", &protocol, "TCP\0UDP\0");
 
         ImGui::TableSetColumnIndex(3);
-        if (ImGui::Button("Add")) {
+        if (ImGui::Button(GvT("Add"))) {
 #ifdef XEMU_UWP
             add_net_nat_forward_ports(host_port, guest_port, protocol);
 #else
@@ -1454,10 +1455,10 @@ void MainMenuSnapshotsView::Draw()
     ImGui::PushFont(g_font_mgr.m_menu_font_small);
     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.8f, 0.4f, 1.0f));
     ImGui::TextWrapped(
-        "Loading a snapshot also takes the Xbox's game saves and logins "
-        "(Insignia) back to when it was made. Anything saved since is "
-        "replaced. Your game as it was before each load is kept as \""
-        XEMU_SNAPSHOT_UNDO_NAME "\".");
+        GvT("Loading a snapshot also takes the Xbox's game saves and logins "
+            "(Insignia) back to when it was made. Anything saved since is "
+            "replaced. Your game as it was before each load is kept as \"%s\"."),
+        XEMU_SNAPSHOT_UNDO_NAME);
     ImGui::PopStyleColor();
     ImGui::PopFont();
 
@@ -1484,7 +1485,7 @@ void MainMenuSnapshotsView::Draw()
 
     ImGui::SetNextItemWidth(ImGui::GetColumnWidth() * 0.8);
     ImGui::PushFont(g_font_mgr.m_menu_font_small);
-    ImGui::InputTextWithHint("##search", "Search or name new snapshot...",
+    ImGui::InputTextWithHint("##search", GvT("Search or name new snapshot..."),
                              &m_search_buf, ImGuiInputTextFlags_CallbackEdit,
                              &OnSearchTextUpdate, this);
 
@@ -1503,7 +1504,7 @@ void MainMenuSnapshotsView::Draw()
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(1, 0, 0, 1));
         ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(1, 0, 0, 1));
     }
-    if (ImGui::Button(snapshot_with_create_name_exists ? "Replace" : "Create",
+    if (ImGui::Button(GvT(snapshot_with_create_name_exists ? "Replace" : "Create"),
                       ImVec2(-FLT_MIN, 0))) {
         xemu_snapshots_save(m_search_buf.empty() ? NULL : m_search_buf.c_str(),
                             NULL);
@@ -1593,12 +1594,12 @@ void MainMenuSnapshotsView::Draw()
         const char *msg;
         if (g_snapshot_mgr.m_snapshots_len) {
             if (!m_search_buf.empty()) {
-                msg = "Press Create to create new snapshot";
+                msg = GvT("Press Create to create new snapshot");
             } else {
-                msg = "No snapshots match filter criteria";
+                msg = GvT("No snapshots match filter criteria");
             }
         } else {
-            msg = "No snapshots to display";
+            msg = GvT("No snapshots to display");
         }
         ImVec2 dim = ImGui::CalcTextSize(msg);
         ImVec2 cur = ImGui::GetCursorPos();
@@ -1654,7 +1655,7 @@ void MainMenuSnapshotsView::DrawSnapshotContextMenu(
 
     Error *err = NULL;
 
-    if (ImGui::MenuItem("Replace")) {
+    if (ImGui::MenuItem(GvT("Replace"))) {
         xemu_snapshots_save(snapshot->name, &err);
     }
 
@@ -1850,13 +1851,13 @@ void MainMenuAboutView::Draw()
 
     SectionTitle("Community");
 
-    ImGui::Text("Visit");
+    ImGui::Text("%s", GvT("Visit"));
     ImGui::SameLine();
     if (ImGui::SmallButton("https://xemu.app")) {
         SDL_OpenURL("https://xemu.app");
     }
     ImGui::SameLine();
-    ImGui::Text("for more information");
+    ImGui::Text("%s", GvT("for more information"));
 }
 
 MainMenuTabButton::MainMenuTabButton(std::string text, std::string icon)
@@ -1884,7 +1885,7 @@ bool MainMenuTabButton::Draw(bool selected)
     ImGui::PushFont(g_font_mgr.m_menu_font);
 
     ImVec2 button_size = ImVec2(-FLT_MIN, 0);
-    auto text = string_format("%s %s", m_icon.c_str(), m_text.c_str());
+    auto text = string_format("%s %s", m_icon.c_str(), GvT(m_text.c_str()));
     ImGui::PushID(this);
     bool status = ImGui::Button(text.c_str(), button_size);
     ImGui::PopID();

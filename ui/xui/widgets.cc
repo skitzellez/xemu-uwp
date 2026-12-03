@@ -22,6 +22,7 @@
 #include "viewport-manager.hh"
 #include "ui/xemu-os-utils.h"
 #include "gl-helpers.hh"
+#include "gv-lang.hh"
 
 void Separator()
 {
@@ -47,7 +48,7 @@ void SectionTitle(const char *title)
 {
     ImGui::Spacing();
     ImGui::PushFont(g_font_mgr.m_menu_font_medium);
-    ImGui::Text("%s", title);
+    ImGui::Text("%s", GvT(title));
     ImGui::PopFont();
     Separator();
 }
@@ -82,14 +83,14 @@ void WidgetTitleDescription(const char *title, const char *description,
 
     ImGui::PushFont(g_font_mgr.m_menu_font_medium);
     float title_height = ImGui::GetTextLineHeight();
-    draw_list->AddText(text_pos, ImGui::GetColorU32(ImGuiCol_Text), title);
+    draw_list->AddText(text_pos, ImGui::GetColorU32(ImGuiCol_Text), GvT(title));
     ImGui::PopFont();
 
     if (description) {
         text_pos.y += title_height + style.ItemInnerSpacing.y;
 
         ImGui::PushFont(g_font_mgr.m_default_font);
-        draw_list->AddText(text_pos, ImGui::GetColorU32(ImVec4(0.94f, 0.94f, 0.94f, 0.70f)), description);
+        draw_list->AddText(text_pos, ImGui::GetColorU32(ImVec4(0.94f, 0.94f, 0.94f, 0.70f)), GvT(description));
         ImGui::PopFont();
     }
 }
@@ -474,7 +475,7 @@ static bool Items_SingleStringGetter(void* data, int idx, const char** out_text)
     if (!*p)
         return false;
     if (out_text)
-        *out_text = p;
+        *out_text = GvT(p);
     return true;
 }
 

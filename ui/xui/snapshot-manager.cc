@@ -21,6 +21,8 @@
 #include "notifications.hh"
 #include "snapshot-manager.hh"
 #include "xemu-hud.h"
+#include "gv-lang.hh"
+#include "misc.hh"
 
 SnapshotManager g_snapshot_mgr;
 
@@ -104,9 +106,8 @@ void SnapshotManager::LoadSnapshot(const char *name)
         xemu_queue_error_message(error_get_pretty(err));
         error_free(err);
     } else if (g_strcmp0(name, XEMU_SNAPSHOT_UNDO_NAME) != 0) {
-        xemu_queue_notification("Snapshot loaded\n"
-                                "Xbox saves went back too - undo: "
-                                "\"" XEMU_SNAPSHOT_UNDO_NAME "\"");
+        xemu_queue_notification(string_format(GvT("Snapshot loaded\nXbox saves went back too - undo: \"%s\""),
+                                              XEMU_SNAPSHOT_UNDO_NAME).c_str());
     }
 }
 

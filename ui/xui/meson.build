@@ -22,6 +22,7 @@ xemu_ss.add(files(
   'viewport-manager.cc',
   'welcome.cc',
   'widgets.cc',
+  'gv-lang.cc',
 ))
 
 if d3d12.found()

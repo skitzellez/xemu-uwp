@@ -29,6 +29,7 @@
 #include <deque>
 #include <vector>
 #include <string>
+#include <glib/gstdio.h>
 #include <memory>
 
 #include "actions.hh"
@@ -656,6 +657,36 @@ void xemu_hud_update(void)
         ImGui::SetMouseCursor(ImGuiMouseCursor_None);
     }
 
+#ifdef XEMU_UWP
+    // Game Vault test hook: gv_menu.txt in xemu's folder (LocalState\xemu\xemu, put there over Device Portal) is
+    // deleted and opens the quick menu ("settings": All settings, also over the quick menu), so the menus can be
+    // checked with nobody at the console.
+    int gv_test_menu = 0;
+    static Uint64 gv_menu_checked;
+    if (SDL_GetTicks() - gv_menu_checked > 1000) {
+        gv_menu_checked = SDL_GetTicks();
+        char *pref = SDL_GetPrefPath("xemu", "xemu");
+        if (pref) {
+            std::string path = std::string(pref) + "gv_menu.txt";
+            SDL_free(pref);
+            FILE *f = g_fopen(path.c_str(), "rb");
+            if (f) {
+                char what[16] = { 0 };
+                fread(what, 1, sizeof(what) - 1, f);
+                fclose(f);
+                g_remove(path.c_str());
+                gv_test_menu = strncmp(what, "settings", 8) ? 1 : 2;
+                fprintf(stderr, "Game Vault: gv_menu.txt: %s\n", gv_test_menu == 2 ? "settings" : "quick menu");
+            }
+        }
+    }
+    if (gv_test_menu == 2) {
+        g_scene_mgr.PushScene(g_main_menu);
+    }
+#else
+    const int gv_test_menu = 0;
+#endif
+
     if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_AnyWindow) &&
         !g_scene_mgr.IsDisplayingScene()) {
 
@@ -682,8 +713,9 @@ void xemu_hud_update(void)
             menu_button = true;
         }
 #endif
-
-        if (ImGui::IsKeyPressed(ImGuiKey_F1)) {
+        if (gv_test_menu == 1) {
+            g_scene_mgr.PushScene(g_popup_menu);
+        } else if (ImGui::IsKeyPressed(ImGuiKey_F1)) {
             g_scene_mgr.PushScene(g_main_menu);
         } else if (ImGui::IsKeyPressed(ImGuiKey_F2)) {
             g_scene_mgr.PushScene(g_popup_menu);

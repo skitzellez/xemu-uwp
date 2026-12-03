@@ -1,0 +1,142 @@
+# xemu for Game Vault: menu lines in the player's Game Vault language. English	pt (Brazil)	es	fr	de	it
+# Edit here, then: python ui/xui/make_gv_lang.py  (writes gv-lang-table.h)
+Volume	Volume	Volumen	Volume	Lautstärke	Volume
+Fullscreen	Tela Cheia	Pantalla Completa	Plein Écran	Vollbild	Schermo Intero
+Display Mode	Modo de Exibição	Modo de Pantalla	Mode d'Affichage	Anzeigemodus	Modalità Schermo
+Aspect Ratio	Proporção da Tela	Relación de Aspecto	Format d'Image	Seitenverhältnis	Proporzioni
+Snapshots...	Estados Salvos...	Estados Guardados...	Sauvegardes d'État...	Speicherstände...	Stati Salvati...
+All settings...	Todas as Configurações...	Todos los Ajustes...	Tous les Réglages...	Alle Einstellungen...	Tutte le Impostazioni...
+No games found	Nenhum jogo encontrado	No se encontraron juegos	Aucun jeu trouvé	Keine Spiele gefunden	Nessun gioco trovato
+Drives	Unidades	Unidades	Lecteurs	Laufwerke	Unità
+.. (up)	.. (voltar)	.. (subir)	.. (remonter)	.. (zurück)	.. (su)
+No disc images here	Nenhuma imagem de disco aqui	No hay imágenes de disco aquí	Aucune image disque ici	Keine Disc-Images hier	Nessuna immagine disco qui
+Return to Game Vault	Voltar ao Game Vault	Volver a Game Vault	Retour à Game Vault	Zurück zu Game Vault	Torna a Game Vault
+Pause	Pausar	Pausa	Pause	Pause	Pausa
+Resume	Continuar	Reanudar	Reprendre	Fortsetzen	Riprendi
+Screenshot	Capturar Tela	Captura de Pantalla	Capture d'Écran	Screenshot	Screenshot
+Save Snapshot	Salvar Estado	Guardar Estado	Sauvegarder l'État	Zustand Speichern	Salva Stato
+Created new snapshot	Novo estado salvo	Nuevo estado guardado	Nouvel état sauvegardé	Neuer Zustand gespeichert	Nuovo stato salvato
+Games	Jogos	Juegos	Jeux	Spiele	Giochi
+Xbox Dashboard	Painel do Xbox	Panel de Xbox	Tableau de Bord Xbox	Xbox-Dashboard	Dashboard Xbox
+Load Disc...	Carregar Disco...	Cargar Disco...	Charger un Disque...	Disc Laden...	Carica Disco...
+Reset	Reiniciar	Reiniciar	Redémarrer	Neustart	Riavvia
+Exit	Sair	Salir	Quitter	Beenden	Esci
+Center	Centralizar	Centrar	Centrer	Zentriert	Centra
+Scale	Escalar	Escalar	Mettre à l'Échelle	Skalieren	Scala
+Stretch	Esticar	Estirar	Étirer	Strecken	Allunga
+Native	Nativa	Nativa	Native	Nativ	Nativa
+Auto (Default)	Automática (Padrão)	Automática (Predeterminada)	Auto (Par Défaut)	Auto (Standard)	Auto (Predefinita)
+General	Geral	General	Général	Allgemein	Generale
+Input	Controles	Controles	Contrôles	Eingabe	Controlli
+Display	Tela	Pantalla	Affichage	Anzeige	Schermo
+Audio	Áudio	Audio	Audio	Audio	Audio
+Network	Rede	Red	Réseau	Netzwerk	Rete
+Snapshots	Estados Salvos	Estados Guardados	Sauvegardes d'État	Speicherstände	Stati Salvati
+System	Sistema	Sistema	Système	System	Sistema
+About	Sobre	Acerca de	À Propos	Über	Informazioni
+Updates	Atualizações	Actualizaciones	Mises à Jour	Updates	Aggiornamenti
+Check for updates	Procurar atualizações	Buscar actualizaciones	Rechercher des mises à jour	Nach Updates suchen	Cerca aggiornamenti
+Check for updates whenever xemu is opened	Procurar atualizações sempre que o xemu abrir	Buscar actualizaciones cada vez que se abra xemu	Rechercher des mises à jour à chaque ouverture de xemu	Bei jedem Start von xemu nach Updates suchen	Cerca aggiornamenti a ogni avvio di xemu
+Performance	Desempenho	Rendimiento	Performances	Leistung	Prestazioni
+Hard FPU emulation	Emulação de FPU por hardware	Emulación de FPU por hardware	Émulation FPU matérielle	Hardware-FPU-Emulation	Emulazione FPU hardware
+Use hardware-accelerated floating point emulation (requires restart)	Usa emulação de ponto flutuante acelerada por hardware (precisa reiniciar)	Usa emulación de coma flotante acelerada por hardware (requiere reiniciar)	Utilise l'émulation des flottants accélérée par le matériel (redémarrage requis)	Hardwarebeschleunigte Gleitkomma-Emulation (Neustart nötig)	Usa l'emulazione in virgola mobile accelerata via hardware (serve il riavvio)
+Cache shaders to disk	Guardar shaders no disco	Guardar shaders en disco	Mettre les shaders en cache sur le disque	Shader auf Datenträger zwischenspeichern	Salva gli shader su disco
+Reduce stutter in games by caching previously generated shaders	Reduz travadas nos jogos guardando os shaders já gerados	Reduce los tirones guardando los shaders ya generados	Réduit les saccades en gardant les shaders déjà générés	Weniger Ruckler durch Speichern bereits erzeugter Shader	Riduce gli scatti salvando gli shader già generati
+Miscellaneous	Diversos	Varios	Divers	Sonstiges	Varie
+Skip startup animation	Pular animação de início	Omitir animación de inicio	Passer l'animation de démarrage	Startanimation überspringen	Salta l'animazione iniziale
+Skip the full Xbox boot animation sequence	Pula toda a animação de inicialização do Xbox	Omite toda la animación de arranque de Xbox	Passe toute l'animation de démarrage de la Xbox	Überspringt die komplette Xbox-Startanimation	Salta tutta l'animazione di avvio della Xbox
+Screenshot output directory	Pasta das capturas de tela	Carpeta de capturas	Dossier des captures d'écran	Ordner für Screenshots	Cartella degli screenshot
+Games directory	Pasta dos jogos	Carpeta de juegos	Dossier des jeux	Spieleordner	Cartella dei giochi
+Controllers	Controles	Mandos	Manettes	Controller	Controller
+Emulated Device	Dispositivo Emulado	Dispositivo Emulado	Appareil Émulé	Emuliertes Gerät	Dispositivo Emulato
+Input Device	Dispositivo de Entrada	Dispositivo de Entrada	Périphérique d'Entrée	Eingabegerät	Dispositivo di Input
+Expansion Slots	Entradas de Expansão	Ranuras de Expansión	Emplacements d'Extension	Erweiterungsplätze	Slot di Espansione
+New Image	Nova Imagem	Nueva Imagen	Nouvelle Image	Neues Image	Nuova Immagine
+Image	Imagem	Imagen	Image	Image	Immagine
+Mapping	Mapeamento	Asignación	Assignation	Belegung	Mappatura
+Enable Rumble	Ativar Vibração	Activar Vibración	Activer la Vibration	Vibration Aktivieren	Attiva Vibrazione
+Invert Left X Axis	Inverter Eixo X Esquerdo	Invertir Eje X Izquierdo	Inverser l'Axe X Gauche	Linke X-Achse Umkehren	Inverti Asse X Sinistro
+Invert Left Y Axis	Inverter Eixo Y Esquerdo	Invertir Eje Y Izquierdo	Inverser l'Axe Y Gauche	Linke Y-Achse Umkehren	Inverti Asse Y Sinistro
+Invert Right X Axis	Inverter Eixo X Direito	Invertir Eje X Derecho	Inverser l'Axe X Droit	Rechte X-Achse Umkehren	Inverti Asse X Destro
+Invert Right Y Axis	Inverter Eixo Y Direito	Invertir Eje Y Derecho	Inverser l'Axe Y Droit	Rechte Y-Achse Umkehren	Inverti Asse Y Destro
+Reset to Default	Restaurar Padrão	Restablecer	Rétablir par Défaut	Auf Standard Zurücksetzen	Ripristina Predefiniti
+Options	Opções	Opciones	Options	Optionen	Opzioni
+Auto-bind controllers	Ligar controles automaticamente	Asignar mandos automáticamente	Associer les manettes automatiquement	Controller automatisch zuweisen	Assegna i controller in automatico
+Bind newly connected controllers to any open port	Liga controles recém-conectados a qualquer porta livre	Asigna los mandos recién conectados a cualquier puerto libre	Associe les nouvelles manettes à un port libre	Neu verbundene Controller einem freien Anschluss zuweisen	Assegna i nuovi controller a una porta libera
+Background controller input capture	Capturar controles em segundo plano	Capturar mandos en segundo plano	Capturer les manettes en arrière-plan	Controller-Eingaben im Hintergrund erfassen	Cattura i controller in background
+Capture even if window is unfocused (requires restart)	Captura mesmo sem a janela em foco (precisa reiniciar)	Captura aunque la ventana no esté activa (requiere reiniciar)	Capture même si la fenêtre n'est pas active (redémarrage requis)	Auch ohne Fensterfokus erfassen (Neustart nötig)	Cattura anche se la finestra non è attiva (serve il riavvio)
+Press a key to rebind	Aperte um botão para trocar	Pulsa un botón para reasignar	Appuyez sur une touche pour réassigner	Taste zum Neubelegen drücken	Premi un tasto per riassegnare
+Renderer	Renderizador	Renderizador	Moteur de Rendu	Renderer	Renderer
+Backend	Backend	Backend	Backend	Backend	Backend
+Select desired renderer implementation	Escolha o renderizador	Elige el renderizador	Choisissez le moteur de rendu	Renderer auswählen	Scegli il renderer
+Internal resolution scale	Escala da resolução interna	Escala de resolución interna	Échelle de résolution interne	Interne Auflösungsskalierung	Scala della risoluzione interna
+Increase surface scaling factor for higher quality	Aumente a escala para mais qualidade	Aumenta la escala para más calidad	Augmentez l'échelle pour une meilleure qualité	Für höhere Qualität die Skalierung erhöhen	Aumenta la scala per una qualità maggiore
+Window	Janela	Ventana	Fenêtre	Fenster	Finestra
+Enable fullscreen now	Ativar tela cheia agora	Activar pantalla completa ahora	Activer le plein écran maintenant	Vollbild jetzt aktivieren	Attiva ora lo schermo intero
+Fullscreen on startup	Tela cheia ao iniciar	Pantalla completa al iniciar	Plein écran au démarrage	Vollbild beim Start	Schermo intero all'avvio
+Start xemu in fullscreen when opened	Abre o xemu em tela cheia	Abre xemu en pantalla completa	Ouvre xemu en plein écran	xemu im Vollbild starten	Avvia xemu a schermo intero
+Exclusive fullscreen	Tela cheia exclusiva	Pantalla completa exclusiva	Plein écran exclusif	Exklusives Vollbild	Schermo intero esclusivo
+May improve responsiveness, but slows window switching	Pode melhorar a resposta, mas deixa a troca de janelas mais lenta	Puede mejorar la respuesta, pero ralentiza el cambio de ventana	Peut améliorer la réactivité, mais ralentit le changement de fenêtre	Kann die Reaktion verbessern, verlangsamt aber den Fensterwechsel	Può migliorare la reattività, ma rallenta il cambio di finestra
+Window size	Tamanho da janela	Tamaño de ventana	Taille de la fenêtre	Fenstergröße	Dimensione della finestra
+Last Used	Último Usado	Último Usado	Dernière Utilisée	Zuletzt Verwendet	Ultima Usata
+Select preferred startup window size	Escolha o tamanho da janela ao iniciar	Elige el tamaño de ventana al iniciar	Choisissez la taille de la fenêtre au démarrage	Fenstergröße beim Start wählen	Scegli la dimensione della finestra all'avvio
+Vertical refresh sync	Sincronização vertical	Sincronización vertical	Synchronisation verticale	Vertikale Synchronisation	Sincronizzazione verticale
+Sync to screen vertical refresh to reduce tearing artifacts	Sincroniza com a tela para reduzir cortes na imagem	Sincroniza con la pantalla para reducir el tearing	Synchronise avec l'écran pour réduire le déchirement	Mit dem Bildschirm synchronisieren, um Tearing zu verringern	Sincronizza con lo schermo per ridurre il tearing
+Interface	Interface	Interfaz	Interface	Oberfläche	Interfaccia
+Show main menu bar	Mostrar barra de menu	Mostrar barra de menú	Afficher la barre de menu	Menüleiste anzeigen	Mostra la barra dei menu
+Show main menu bar when mouse is activated	Mostra a barra de menu quando o mouse é usado	Muestra la barra de menú al usar el ratón	Affiche la barre de menu quand la souris est utilisée	Menüleiste bei Mausbewegung anzeigen	Mostra la barra dei menu quando si usa il mouse
+Show notifications	Mostrar notificações	Mostrar notificaciones	Afficher les notifications	Benachrichtigungen anzeigen	Mostra le notifiche
+Display notifications in upper-right corner	Mostra notificações no canto superior direito	Muestra notificaciones en la esquina superior derecha	Affiche les notifications en haut à droite	Benachrichtigungen oben rechts anzeigen	Mostra le notifiche in alto a destra
+Hide mouse cursor	Esconder cursor do mouse	Ocultar cursor del ratón	Masquer le curseur	Mauszeiger ausblenden	Nascondi il cursore
+Hide the mouse cursor when it is not moving	Esconde o cursor quando ele está parado	Oculta el cursor cuando no se mueve	Masque le curseur quand il ne bouge pas	Mauszeiger ausblenden, wenn er sich nicht bewegt	Nasconde il cursore quando è fermo
+UI scale	Escala da interface	Escala de la interfaz	Échelle de l'interface	Oberflächenskalierung	Scala dell'interfaccia
+Auto	Automática	Automática	Auto	Auto	Auto
+Interface element scale	Tamanho dos elementos da interface	Tamaño de los elementos de la interfaz	Taille des éléments de l'interface	Größe der Oberflächenelemente	Dimensione degli elementi dell'interfaccia
+Animations	Animações	Animaciones	Animations	Animationen	Animazioni
+Enable xemu user interface animations	Ativa as animações da interface do xemu	Activa las animaciones de la interfaz de xemu	Active les animations de l'interface de xemu	Animationen der xemu-Oberfläche aktivieren	Attiva le animazioni dell'interfaccia di xemu
+Display mode	Modo de exibição	Modo de pantalla	Mode d'affichage	Anzeigemodus	Modalità schermo
+Select how the framebuffer should fit or scale into the window	Escolha como a imagem se ajusta à tela	Elige cómo se ajusta la imagen a la pantalla	Choisissez comment l'image s'adapte à l'écran	Wählen, wie das Bild ins Fenster passt	Scegli come l'immagine si adatta allo schermo
+Aspect ratio	Proporção da tela	Relación de aspecto	Format d'image	Seitenverhältnis	Proporzioni
+Select the displayed aspect ratio	Escolha a proporção da imagem	Elige la relación de aspecto	Choisissez le format d'image	Seitenverhältnis wählen	Scegli le proporzioni
+Output volume limit	Limite de volume	Límite de volumen	Limite du volume	Lautstärkegrenze	Limite del volume
+Quality	Qualidade	Calidad	Qualité	Qualität	Qualità
+Real-time DSP processing	Processamento DSP em tempo real	Procesamiento DSP en tiempo real	Traitement DSP en temps réel	DSP-Verarbeitung in Echtzeit	Elaborazione DSP in tempo reale
+Enable improved audio accuracy (experimental)	Áudio mais preciso (experimental)	Audio más preciso (experimental)	Audio plus précis (expérimental)	Genaueres Audio (experimentell)	Audio più preciso (sperimentale)
+DSP JIT engine	Motor JIT do DSP	Motor JIT del DSP	Moteur JIT du DSP	DSP-JIT-Engine	Motore JIT del DSP
+Use DSP JIT engine	Usa o motor JIT do DSP	Usa el motor JIT del DSP	Utilise le moteur JIT du DSP	DSP-JIT-Engine verwenden	Usa il motore JIT del DSP
+Adapter	Adaptador	Adaptador	Adaptateur	Adapter	Adattatore
+Enable	Ativar	Activar	Activer	Aktivieren	Attiva
+Virtual network connected (disable to change network settings)	Rede virtual conectada (desative para mudar a rede)	Red virtual conectada (desactívala para cambiar la red)	Réseau virtuel connecté (désactivez-le pour changer le réseau)	Virtuelles Netzwerk verbunden (zum Ändern deaktivieren)	Rete virtuale connessa (disattivala per cambiare la rete)
+Connect virtual network cable to machine	Conecta o cabo de rede virtual ao Xbox	Conecta el cable de red virtual a la Xbox	Branche le câble réseau virtuel sur la Xbox	Virtuelles Netzwerkkabel mit der Xbox verbinden	Collega il cavo di rete virtuale alla Xbox
+Attached to	Conectado a	Conectado a	Connecté à	Verbunden mit	Collegato a
+Bridged Adapter	Adaptador em Ponte	Adaptador Puente	Adaptateur Pont	Netzwerkbrücke	Adattatore Bridge
+Controls what the virtual network controller interfaces with	Escolhe a que a rede virtual se conecta	Elige a qué se conecta la red virtual	Choisit à quoi se connecte le réseau virtuel	Legt fest, womit das virtuelle Netzwerk verbunden ist	Sceglie a cosa si collega la rete virtuale
+Port Forwarding	Redirecionamento de Portas	Reenvío de Puertos	Redirection de Ports	Portweiterleitung	Inoltro delle Porte
+Configure xemu to forward connections to guest on these ports	Redireciona conexões para o Xbox nestas portas	Reenvía conexiones a la Xbox en estos puertos	Redirige les connexions vers la Xbox sur ces ports	Verbindungen auf diesen Ports an die Xbox weiterleiten	Inoltra le connessioni alla Xbox su queste porte
+Remove	Remover	Quitar	Retirer	Entfernen	Rimuovi
+Add	Adicionar	Añadir	Ajouter	Hinzufügen	Aggiungi
+Filter by current title	Filtrar pelo jogo atual	Filtrar por el juego actual	Filtrer par jeu actuel	Nach aktuellem Spiel filtern	Filtra per il gioco attuale
+Only display snapshots created while running the currently running XBE	Mostra só os estados salvos deste jogo	Muestra solo los estados guardados de este juego	Affiche seulement les sauvegardes d'état de ce jeu	Nur Speicherstände dieses Spiels anzeigen	Mostra solo gli stati salvati di questo gioco
+Replace	Substituir	Reemplazar	Remplacer	Ersetzen	Sostituisci
+Create	Criar	Crear	Créer	Erstellen	Crea
+System Configuration	Configuração do Sistema	Configuración del Sistema	Configuration du Système	Systemkonfiguration	Configurazione di Sistema
+System Memory	Memória do Sistema	Memoria del Sistema	Mémoire Système	Systemspeicher	Memoria di Sistema
+64 MiB (Default)	64 MiB (Padrão)	64 MiB (Predeterminado)	64 Mio (Par Défaut)	64 MiB (Standard)	64 MiB (Predefinito)
+Increase to 128 MiB for debug or homebrew applications	Aumente para 128 MiB para homebrew ou depuração	Sube a 128 MiB para homebrew o depuración	Passez à 128 Mio pour le homebrew ou le débogage	Auf 128 MiB erhöhen für Homebrew oder Debugging	Aumenta a 128 MiB per homebrew o debug
+HDTV (Default)	HDTV (Padrão)	HDTV (Predeterminado)	HDTV (Par Défaut)	HDTV (Standard)	HDTV (Predefinito)
+None	Nenhum	Ninguno	Aucun	Keins	Nessuno
+Select the attached AV pack	Escolha o cabo AV conectado	Elige el cable AV conectado	Choisissez le câble AV branché	Angeschlossenes AV-Kabel wählen	Scegli il cavo AV collegato
+Files	Arquivos	Archivos	Fichiers	Dateien	File
+Hard Disk	Disco Rígido	Disco Duro	Disque Dur	Festplatte	Disco Rigido
+Build Information	Informações da Versão	Información de la Versión	Informations de Version	Build-Informationen	Informazioni sulla Build
+System Information	Informações do Sistema	Información del Sistema	Informations Système	Systeminformationen	Informazioni di Sistema
+Config Information	Informações da Configuração	Información de la Configuración	Informations de Configuration	Konfigurationsinformationen	Informazioni sulla Configurazione
+Community	Comunidade	Comunidad	Communauté	Community	Comunità
+Visit	Visite	Visita	Visitez	Besuche	Visita
+for more information	para mais informações	para más información	pour plus d'informations	für mehr Informationen	per maggiori informazioni
+Loading a snapshot also takes the Xbox's game saves and logins (Insignia) back to when it was made. Anything saved since is replaced. Your game as it was before each load is kept as "%s".	Carregar um estado salvo também volta os saves e logins do Xbox (Insignia) para quando ele foi feito. Tudo salvo depois é substituído. Seu jogo como estava antes de cada carregamento fica guardado como "%s".	Cargar un estado también devuelve las partidas y sesiones de la Xbox (Insignia) a cuando se hizo. Todo lo guardado después se reemplaza. Tu juego tal como estaba antes de cada carga se guarda como "%s".	Charger une sauvegarde d'état ramène aussi les sauvegardes et connexions de la Xbox (Insignia) au moment où elle a été faite. Tout ce qui a été sauvegardé depuis est remplacé. Votre jeu avant chaque chargement est gardé sous "%s".	Ein Speicherstand setzt auch die Xbox-Spielstände und Anmeldungen (Insignia) auf seinen Zeitpunkt zurück. Alles danach Gespeicherte wird ersetzt. Dein Spiel vor jedem Laden bleibt als "%s" erhalten.	Caricare uno stato riporta anche i salvataggi e gli accessi della Xbox (Insignia) a quando è stato creato. Tutto ciò salvato dopo viene sostituito. Il tuo gioco com'era prima di ogni caricamento resta come "%s".
+Snapshot loaded\nXbox saves went back too - undo: "%s"	Estado carregado\nOs saves do Xbox voltaram também - desfazer: "%s"	Estado cargado\nLas partidas de la Xbox también volvieron - deshacer: "%s"	État chargé\nLes sauvegardes Xbox sont aussi revenues - annuler : "%s"	Zustand geladen\nXbox-Spielstände wurden auch zurückgesetzt - rückgängig: "%s"	Stato caricato\nAnche i salvataggi Xbox sono tornati indietro - annulla: "%s"
+Search or name new snapshot...	Buscar ou dar nome a um novo estado...	Buscar o nombrar un nuevo estado...	Chercher ou nommer un nouvel état...	Suchen oder neuen Zustand benennen...	Cerca o dai un nome a un nuovo stato...
+Press Create to create new snapshot	Aperte Criar para criar um novo estado	Pulsa Crear para crear un nuevo estado	Appuyez sur Créer pour créer un nouvel état	Drücke Erstellen, um einen neuen Zustand zu erstellen	Premi Crea per creare un nuovo stato
+No snapshots match filter criteria	Nenhum estado corresponde ao filtro	Ningún estado coincide con el filtro	Aucun état ne correspond au filtre	Keine Zustände passen zum Filter	Nessuno stato corrisponde al filtro
+No snapshots to display	Nenhum estado para mostrar	No hay estados para mostrar	Aucun état à afficher	Keine Zustände vorhanden	Nessuno stato da mostrare

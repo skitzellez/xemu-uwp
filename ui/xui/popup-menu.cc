@@ -33,6 +33,7 @@
 #include "IconsFontAwesome6.h"
 #include "../xemu-snapshots.h"
 #include "main-menu.hh"
+#include "gv-lang.hh"
 
 PopupMenuItemDelegate::~PopupMenuItemDelegate() {}
 void PopupMenuItemDelegate::PushMenu(PopupMenu &menu) {}
@@ -46,7 +47,7 @@ bool PopupMenuItemDelegate::DidPop() { return false; }
 static bool PopupMenuButton(std::string text, std::string icon = "")
 {
     ImGui::PushFont(g_font_mgr.m_menu_font);
-    auto button_text = string_format("%s %s", icon.c_str(), text.c_str());
+    auto button_text = string_format("%s %s", icon.c_str(), GvT(text.c_str()));
     bool status = ImGui::Button(button_text.c_str(), ImVec2(-FLT_MIN, 0));
     ImGui::PopFont();
     return status;
@@ -611,7 +612,7 @@ public:
         }
         if (PopupMenuButton("Save Snapshot", ICON_FA_DOWNLOAD)) {
             xemu_snapshots_save(NULL, NULL);
-            xemu_queue_notification("Created new snapshot");
+            xemu_queue_notification(GvT("Created new snapshot"));
             pop = true;
         }
         if (PopupMenuSubmenuButton("Games", ICON_FA_GAMEPAD)) {
