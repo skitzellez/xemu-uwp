@@ -6175,8 +6175,12 @@ static bool uwp_new_hdd(const char *folder, const char *own, const char *name)
  */
 #define UWP_OXOS_SHA256 "8811eadf13b84df136df4594f700aba41fbad0630b0fe54120c29388964c4f40"
 #define UWP_OXOS_SIZE (1024 * 1024)
-#define UWP_OXOS_URL_PATH L"/fixes/xemu/oxos/bios_" UWP_OXOS_VERSION_W L".bin"
-#define UWP_OXOS_VERSION_W L"v0.6.3"
+/* the wide form follows UWP_OXOS_VERSION by itself (in .189 a separate L"v0.6.3" was left behind) */
+#define UWP_OXOS_WIDEN2(x) L##x
+#define UWP_OXOS_WIDEN(x) UWP_OXOS_WIDEN2(x)
+#define UWP_OXOS_URL_PATH L"/fixes/xemu/oxos/bios_" UWP_OXOS_WIDEN(UWP_OXOS_VERSION) L".bin"
+/* the release shipped in packages .184-.188: a self-updated player who cannot download the new one keeps this */
+#define UWP_OXOS_PREV_VERSION "v0.6.3"
 
 /* whether a file is this OXOS release (size and checksum) */
 static bool uwp_oxos_good(const guchar *data, gsize len)
@@ -6285,6 +6289,18 @@ static bool uwp_use_free_bios(void)
             path = kept;
             ok = true;
         } else {
+            char *prev = g_strdup_printf("%soxos\\bios_" UWP_OXOS_PREV_VERSION ".bin", SDL_GetBasePath());
+            if (uwp_file_exists(prev)) {
+                uwp_log("BIOS: OXOS " UWP_OXOS_VERSION " not here yet, the package's OXOS " UWP_OXOS_PREV_VERSION
+                        " is used");
+                g_free(path);
+                path = prev;
+                ok = true;
+            } else {
+                g_free(prev);
+            }
+        }
+        if (!ok) {
             xemu_queue_notification("The free Xbox BIOS needs the internet once to download.\n"
                                     "Connect the console, then start the game again");
         }
