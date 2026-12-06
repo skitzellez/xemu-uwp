@@ -3045,7 +3045,7 @@ static struct {
  * likely cause. uwp_bios_ok -1: not known (free BIOS, or the file could not be read).
  */
 /* the free OXOS BIOS that comes with the package (oxos\bios_<version>.bin next to xemu.exe), by its path */
-#define UWP_OXOS_VERSION "v0.6.3"
+#define UWP_OXOS_VERSION "v0.6.6"
 static bool uwp_is_free_bios(const char *f)
 {
     /* uwp_set_path stores it with '/' */
@@ -6173,7 +6173,7 @@ static bool uwp_new_hdd(const char *folder, const char *own, const char *name)
  * is used with it (as for a player who has no Xbox files at all). It keeps the free BIOS's hard disk
  * (xbox_hdd_free.qcow2), so saves made there before stay. Owner 2026-11-28: OXOS replaces SpiritBoot for good.
  */
-#define UWP_OXOS_SHA256 "0b323fb50990d329724200859520ffffa96b95cbe8d9823b3b59a5bc7ca4775a"
+#define UWP_OXOS_SHA256 "8811eadf13b84df136df4594f700aba41fbad0630b0fe54120c29388964c4f40"
 #define UWP_OXOS_SIZE (1024 * 1024)
 #define UWP_OXOS_URL_PATH L"/fixes/xemu/oxos/bios_" UWP_OXOS_VERSION_W L".bin"
 #define UWP_OXOS_VERSION_W L"v0.6.3"
