@@ -31,6 +31,16 @@
 #include "ui/xemu-settings.h"
 #include "renderer.h"
 
+/* the front material alpha: upstream (two-sided lighting, 97ef814361) keeps it in the light context, not in
+   pg->material_alpha any more */
+static inline float d3d12_material_alpha(PGRAPHState *pg)
+{
+    uint32_t bits = pg->ltctxa[NV_IGRAPH_XF_LTCTXA_CM_COL][3];
+    float alpha;
+    memcpy(&alpha, &bits, sizeof(alpha));
+    return alpha;
+}
+
 #define DXC_CP_UTF8 65001
 
 /* Bump to invalidate on-disk DXIL when compile flags or codegen change. */
@@ -14467,7 +14477,7 @@ static bool upload_draw_constants(PGRAPHState *pg, uint64_t *offset,
         fog_param[1] = d3d12_u32_as_float(pgraph_reg_r(pg, NV_PGRAPH_FOGPARAM1));
         changed |= draw_constants_put(c->fog_param, fog_param, sizeof(fog_param));
 
-        fixed_function_info[0] = pg->material_alpha;
+        fixed_function_info[0] = d3d12_material_alpha(pg);
         fixed_function_info[1] = pg->specular_power;
         fixed_function_info[2] = pg->specular_power_back;
         changed |= draw_constants_put(c->fixed_function_info, fixed_function_info,
@@ -14631,7 +14641,7 @@ static bool upload_draw_constants(PGRAPHState *pg, uint64_t *offset,
         d3d12_u32_as_float(pgraph_reg_r(pg, NV_PGRAPH_FOGPARAM0));
     constants.fog_param[1] =
         d3d12_u32_as_float(pgraph_reg_r(pg, NV_PGRAPH_FOGPARAM1));
-    constants.fixed_function_info[0] = pg->material_alpha;
+    constants.fixed_function_info[0] = d3d12_material_alpha(pg);
     constants.fixed_function_info[1] = pg->specular_power;
     constants.fixed_function_info[2] = pg->specular_power_back;
 
