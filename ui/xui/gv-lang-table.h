@@ -139,3 +139,5 @@
 {{"Press Create to create new snapshot", "Aperte Criar para criar um novo estado", "Pulsa Crear para crear un nuevo estado", "Appuyez sur Cr\xC3\xA9" "er pour cr\xC3\xA9" "er un nouvel \xC3\xA9tat", "Dr\xC3\xBC" "cke Erstellen, um einen neuen Zustand zu erstellen", "Premi Crea per creare un nuovo stato"}},
 {{"No snapshots match filter criteria", "Nenhum estado corresponde ao filtro", "Ning\xC3\xBAn estado coincide con el filtro", "Aucun \xC3\xA9tat ne correspond au filtre", "Keine Zust\xC3\xA4nde passen zum Filter", "Nessuno stato corrisponde al filtro"}},
 {{"No snapshots to display", "Nenhum estado para mostrar", "No hay estados para mostrar", "Aucun \xC3\xA9tat \xC3\xA0 afficher", "Keine Zust\xC3\xA4nde vorhanden", "Nessuno stato da mostrare"}},
+{{"Frame Rate", "Taxa de Quadros", "Tasa de Fotogramas", "Fr\xC3\xA9quence d'Images", "Bildrate", "Frequenza Fotogrammi"}},
+{{"Free", "Livre", "Libre", "Libre", "Frei", "Libera"}},

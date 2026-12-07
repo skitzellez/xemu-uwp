@@ -562,6 +562,9 @@ public:
 
 #ifdef XEMU_UWP
 extern "C" void xemu_uwp_return_to_vault(void);   /* ui/xemu.c */
+extern "C" int xemu_uwp_fps_lock;                  /* ui/xemu.c: Frame Rate lock */
+extern "C" bool xemu_uwp_renderer_is_d3d12(void);  /* ui/xemu.c */
+extern "C" const char *xemu_version;
 #endif
 
 class RootPopupMenu : public virtual PopupMenu {
@@ -638,6 +641,16 @@ public:
             pop = true;
         }
 #endif
+#ifdef XEMU_UWP
+        {   /* Frame Rate: Free / 30 / 60 at an even pace (Game Vault's Game Settings sets it per game; this is for now) */
+            const int lock = xemu_uwp_fps_lock;
+            std::string label = std::string(GvT("Frame Rate")) + ": " +
+                                (lock == 30 ? "30" : lock == 60 ? "60" : GvT("Free"));
+            if (PopupMenuButton(label, ICON_FA_GAUGE)) {
+                xemu_uwp_fps_lock = lock == 0 ? 30 : lock == 30 ? 60 : 0;
+            }
+        }
+#endif
         /* the settings, in the first menu (owner 11-17: no Settings submenu) */
         PopupMenuSlider("Volume", ICON_FA_VOLUME_HIGH, &g_config.audio.volume_limit);
         bool fs = xemu_is_fullscreen();
@@ -670,6 +683,10 @@ public:
             pop = true;
         }
 
+#ifdef XEMU_UWP
+        /* which xemu and which graphics, for video reports (krauser985 10-24) */
+        ImGui::TextDisabled("xemu %s  |  %s", xemu_version, xemu_uwp_renderer_is_d3d12() ? "D3D12" : "Mesa");
+#endif
         if (m_pop_focus) {
             nav.PopFocus();
         }

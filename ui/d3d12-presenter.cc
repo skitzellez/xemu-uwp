@@ -2121,6 +2121,7 @@ static void draw_fsr_upscale(XemuD3D12Presenter *p, const D3D12_RECT *output, UI
 }
 
 #include "ui/d3d12-framegen.inc"
+extern "C" unsigned xemu_uwp_sync_interval(bool vsync);   /* ui/xemu.c */
 
 static bool render_display_frame(XemuD3D12Presenter *p,
                                  XemuD3D12PresenterFrame *frame_ctx,
@@ -2808,7 +2809,7 @@ bool xemu_d3d12_presenter_end_frame(XemuD3D12Presenter *p, bool vsync)
         p->stream_captures[stream_slot].in_flight = true;
     }
 
-    hr = p->swapchain->Present(vsync ? 1 : 0, 0);
+    hr = p->swapchain->Present(xemu_uwp_sync_interval(vsync), 0);   /* ui/xemu.c: Frame Rate lock */
     if (FAILED(hr)) {
         d3d12_release(&screenshot_readback);
         g_free(screenshot_path);

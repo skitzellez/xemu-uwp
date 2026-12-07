@@ -1101,6 +1101,22 @@ out:
 }
 #endif
 
+/* Frame Rate lock (Game Vault's Game Settings, link fpslock=, or the in-game menu): 30 = a picture every 2nd
+ * screen refresh, 60 = every refresh, so a game's frames come out at an even pace instead of a 29-31 flutter
+ * when one lands just after a refresh. 0 = the vsync setting as before. Only how pictures are shown changes:
+ * the game's own speed (its vblanks) does not. */
+int xemu_uwp_fps_lock;
+unsigned xemu_uwp_sync_interval(bool vsync)
+{
+    if (xemu_uwp_fps_lock == 30) {
+        return 2;
+    }
+    if (xemu_uwp_fps_lock == 60) {
+        return 1;
+    }
+    return vsync ? 1 : 0;
+}
+
 /* for the frame-rate counter: which graphics draw the game */
 bool xemu_uwp_renderer_is_d3d12(void)
 {
@@ -5691,6 +5707,13 @@ static char *uwp_take_activation_disc(void)
             } else {
                 uwp_log("link: controller mapping refused");
             }
+        }
+        if (!strncmp(p, "fpslock=", 8)) {
+            /* the game's Game Settings in Game Vault, Frame Rate: 30 or 60 shown at an even pace (players 11-02: no
+               29-30 flutter); 0 = as before. For this session only (also in the in-game menu) */
+            int v = atoi(p + 8);
+            xemu_uwp_fps_lock = v == 30 || v == 60 ? v : 0;
+            uwp_log("link: frame rate lock %d", xemu_uwp_fps_lock);
         }
         if (!strncmp(p, "fps60=", 6)) {
             /* the game's details in Game Vault: "60 FPS (experimental)" for a game locked to 30 (hw/xbox/nv2a/nv2a.c

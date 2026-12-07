@@ -32,6 +32,7 @@
 #include <epoxy/wgl.h>
 #include <stdio.h>
 #include <atomic>
+extern "C" unsigned xemu_uwp_sync_interval(bool vsync);   /* ui/xemu.c */
 
 using Microsoft::WRL::ComPtr;
 
@@ -600,7 +601,7 @@ void Win32DxgiPresenter::EndFrame(bool vsync)
         m_d3d_context->CopyResource(back_buffer.Get(), m_shared_texture.Get());
     }
 
-    UINT sync_interval = vsync ? 1 : 0;
+    UINT sync_interval = xemu_uwp_sync_interval(vsync);   /* ui/xemu.c: Frame Rate lock */
     UINT present_flags =
         (!vsync && m_allow_tearing) ? DXGI_PRESENT_ALLOW_TEARING : 0;
 
