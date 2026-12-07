@@ -82,8 +82,54 @@ static void uwp_eeprom_user_checksum(uint8_t *e)
  * 1 English, 2 Japanese, 3 German, 4 French, 5 Spanish, 6 Italian, 7 Korean, 8 Chinese, 9 Portuguese.
  * A language the original Xbox did not have stays as stored.
  */
-static void uwp_eeprom_language(uint8_t *e)
+/*
+ * A language the player picked in the Xbox dashboard stays (Eduardo 12-07: Spanish set in the dashboard was English
+ * again at the next start, as the line below put the console's language back each time). The pick is noted in
+ * "<eeprom>.language" (the Xbox code) when the dashboard writes a language other than the one set for the session;
+ * at start, while the EEPROM still holds that language, it is kept as stored. Another EEPROM put in (Game Vault's
+ * Xbox hard disk & EEPROM swap) holds another language, so the console's language is used for it as before.
+ */
+static uint32_t uwp_session_language;   /* the EEPROM language this session started with (after the line below) */
+
+static char *uwp_language_note_path(const char *eeprom)
 {
+    return g_strdup_printf("%s.language", eeprom);
+}
+
+static bool uwp_player_language(const char *eeprom, uint32_t stored)
+{
+    char *path = uwp_language_note_path(eeprom), *text = NULL;
+    bool keep = false;
+    if (g_file_get_contents(path, &text, NULL, NULL)) {
+        keep = stored >= 1 && stored <= 9 && (uint32_t)strtoul(text, NULL, 10) == stored;
+        g_free(text);
+    }
+    g_free(path);
+    return keep;
+}
+
+static void uwp_note_player_language(const char *eeprom, const uint8_t *e)
+{
+    uint32_t now = ldl_le_p(e + 0x90);
+    if (now == uwp_session_language || now < 1 || now > 9) {
+        return;
+    }
+    char *path = uwp_language_note_path(eeprom), *text = g_strdup_printf("%u\n", now);
+    bool ok = g_file_set_contents(path, text, -1, NULL);
+    uwp_log("EEPROM: the dashboard set language %u (was %u); kept at the next starts%s", now, uwp_session_language,
+            ok ? "" : " (note could not be written)");
+    uwp_session_language = now;
+    g_free(text);
+    g_free(path);
+}
+
+static void uwp_eeprom_language(uint8_t *e, const char *eeprom)
+{
+    uwp_session_language = ldl_le_p(e + 0x90);
+    if (uwp_player_language(eeprom, uwp_session_language)) {
+        uwp_log("EEPROM: language %u as the player set it in the dashboard", uwp_session_language);
+        return;
+    }
     wchar_t name[LOCALE_NAME_MAX_LENGTH] = L"";
     if (!GetUserDefaultLocaleName(name, LOCALE_NAME_MAX_LENGTH)) {
         return;
@@ -100,6 +146,7 @@ static void uwp_eeprom_language(uint8_t *e)
                 stl_le_p(e + 0x90, map[i].code);
                 uwp_eeprom_user_checksum(e);
             }
+            uwp_session_language = map[i].code;
             uwp_log("EEPROM: language %s for this session (the Xbox's own language; was %u)", map[i].what, was);
             return;
         }
@@ -185,7 +232,7 @@ static void smbus_storage_realize(DeviceState *dev, Error **errp)
         close(fd);
 #ifdef XEMU_UWP
         if (s->addr == 0x54 && s->size == 256) {
-            uwp_eeprom_language(s->data);
+            uwp_eeprom_language(s->data, s->file);
             uwp_eeprom_widescreen(s->data);
             uwp_eeprom_mac(s->data);
         }
@@ -216,6 +263,11 @@ static int smbus_storage_write_data(SMBusDevice *dev, uint8_t *buf, uint8_t len)
         s->offset = (s->offset + 1) % s->size;
     }
 
+#ifdef XEMU_UWP
+    if (changed && s->file && s->addr == 0x54 && s->size == 256) {
+        uwp_note_player_language(s->file, s->data);
+    }
+#endif
     if (changed && s->file && s->persist) {
         int fd = qemu_open(s->file, O_WRONLY | O_BINARY, NULL);
         if (fd < 0) {
