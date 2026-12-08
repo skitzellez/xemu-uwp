@@ -2792,13 +2792,13 @@ static void uwp_press_poll(void)
     }
 }
 
-/* View + Menu (Back + Start) held together for two seconds quits. */
+/* View + Menu (Back + Start), or Menu + LB + RB, held together for two seconds quits (back to Game Vault). */
 static void uwp_poll_quit_combo(void)
 {
     static uint64_t held_since;
     static bool fired;
     static bool state_combo_was_down;
-    bool held = false, want_save = false, want_load = false;
+    bool held = false, quick = false, want_save = false, want_load = false;
     int count = 0;
     SDL_JoystickID *ids = SDL_GetGamepads(&count);
     for (int i = 0; ids && i < count; i++) {
@@ -2806,6 +2806,13 @@ static void uwp_poll_quit_combo(void)
         if (pad && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_BACK) &&
             SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_START)) {
             held = true;
+        }
+        /* Game Vault 12-07 (bizzle6791 10-28: one combo back to Game Vault in every emulator): Menu + LB + RB */
+        if (pad && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_START) &&
+            !SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_BACK) &&
+            SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) &&
+            SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) {
+            held = quick = true;
         }
         if (pad && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_BACK) &&
             !SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_START)) {
@@ -2834,7 +2841,7 @@ static void uwp_poll_quit_combo(void)
         held_since = SDL_GetTicks();
     } else if (!fired && SDL_GetTicks() - held_since >= 2000) {
         fired = true;
-        uwp_quit("View + Menu held");
+        uwp_quit(quick ? "Menu + LB + RB held" : "View + Menu held");
     }
 }
 
