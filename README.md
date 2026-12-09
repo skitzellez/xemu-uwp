@@ -162,7 +162,7 @@ Thank you for playing. 💙
 - Xbox port by **[Skitzelles](https://github.com/skitzellez)**, written with an AI assistant (Claude).
 - **New graphics** (the Direct3D 12 renderer and presenter) by **[danprice142](https://github.com/danprice142/xemu-uwp)**,
   from his own Xbox port of xemu.
-- [XboxEmulationHub](https://github.com/XboxEmulationHub) for SDL3-uwp and mesa-uwp;
+- [XboxEmulationHub](https://github.com/XboxEmulationHub) and SternXD for SDL3-uwp and mesa-uwp;
   [OXOS](https://github.com/kooscode/oxos) by kooscode for the free BIOS (before 0.9.1018.179:
   [SpiritBoot](https://github.com/Mainkill1/SpiritBoot) by Mainkill1).
 
