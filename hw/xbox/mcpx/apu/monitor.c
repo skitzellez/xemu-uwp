@@ -102,6 +102,13 @@ void mcpx_apu_monitor_frame(MCPXAPUState *d)
         return;
     }
 
+#ifdef XEMU_UWP
+    {
+        /* Game Vault remote play: the same sound to a linked phone (ui/gvrp_host.cpp; nothing without a phone) */
+        extern void gvrp_audio(const void *data, size_t bytes, int is_float, unsigned rate);
+        gvrp_audio(d->monitor.frame_buf, sizeof(d->monitor.frame_buf), 0, 48000);
+    }
+#endif
     if (d->monitor.stream) {
         float vu = pow(fmax(0.0, fmin(g_config.audio.volume_limit, 1.0)), M_E);
         SDL_SetAudioStreamGain(d->monitor.stream, vu);

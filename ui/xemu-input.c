@@ -693,6 +693,20 @@ void xemu_input_update_controller(ControllerState *state)
             memset(state->axis, 0, sizeof(state->axis));
         }
     }
+    /* remote play: the phone's controller is player 1 too; whichever moves a stick or trigger further wins */
+    if (state->bound == 0) {
+        extern bool xemu_remote_pad(uint32_t *buttons, int16_t *axis);
+        uint32_t rb;
+        int16_t ra[6];
+        if (xemu_remote_pad(&rb, ra)) {
+            state->buttons |= rb;
+            for (int i = 0; i < 6 && i < CONTROLLER_AXIS__COUNT; i++) {
+                if (ABS(ra[i]) > ABS(state->axis[i])) {
+                    state->axis[i] = ra[i];
+                }
+            }
+        }
+    }
     /* buttons pressed from outside, through a launch link (see uwp_press in ui/xemu.c) */
     state->buttons |= xemu_uwp_injected_buttons;
     if (SDL_GetTicks() < xemu_uwp_held_until) {

@@ -2516,9 +2516,15 @@ static void uwp_session_summary(const char *how);
 static void uwp_event(const char *fmt, ...) G_GNUC_PRINTF(1, 2);
 static const char *uwp_version_text(void);
 
+/* remote play (ui/xemu-remote.cc) */
+bool xemu_remote_start(const char *arg);
+bool xemu_remote_quit_requested(void);
+void xemu_remote_stop(void);
+
 static void uwp_quit(const char *why)
 {
     uwp_log("quitting: %s", why);
+    xemu_remote_stop();
     uwp_event("quit: %s", why);
     char *how = g_strdup_printf("quit normally (%s)", why);
     uwp_session_summary(how);
@@ -5516,6 +5522,10 @@ static char *uwp_take_activation_disc(void)
             xemu_uwp_widescreen = p[11] == '1';
             uwp_log("link: widescreen %s", xemu_uwp_widescreen ? "on" : "off");
         }
+        if (!strncmp(p, "remote=", 7)) {
+            /* a phone asked Game Vault for this game: stream it there (ui/xemu-remote.cc) */
+            xemu_remote_start(p + 7);
+        }
         if (!strncmp(p, "disctoken=", 10)) {
             /* letters, digits, '-' and braces only (a GUID-like token), at most 100 characters */
             const char *t = p + 10;
@@ -7703,6 +7713,9 @@ int main(int argc, char **argv)
 #endif
         if ((uwp_frames & 7) == 0) {
             uwp_poll_quit_combo();
+            if (xemu_remote_quit_requested()) {
+                uwp_quit("the phone quit the game");
+            }
         }
         uwp_press_poll();
         /* time held at the start screen does not count towards the 45 s below */
