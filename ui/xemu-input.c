@@ -693,8 +693,21 @@ void xemu_input_update_controller(ControllerState *state)
             memset(state->axis, 0, sizeof(state->axis));
         }
     }
+    else if (state->type == INPUT_DEVICE_UWP_PHONE) {   /* remote play: the phone alone is player 1 */
+        extern bool xemu_remote_pad(uint32_t *buttons, int16_t *axis);
+        uint32_t rb;
+        int16_t ra[6];
+        state->buttons = 0;
+        memset(state->axis, 0, sizeof(state->axis));
+        if (xemu_remote_pad(&rb, ra)) {
+            state->buttons = rb;
+            for (int i = 0; i < 6 && i < CONTROLLER_AXIS__COUNT; i++) {
+                state->axis[i] = ra[i];
+            }
+        }
+    }
     /* remote play: the phone's controller is player 1 too; whichever moves a stick or trigger further wins */
-    if (state->bound == 0) {
+    if (state->bound == 0 && state->type != INPUT_DEVICE_UWP_PHONE) {
         extern bool xemu_remote_pad(uint32_t *buttons, int16_t *axis);
         uint32_t rb;
         int16_t ra[6];
@@ -745,6 +758,44 @@ void xemu_input_update_controller(ControllerState *state)
 #ifdef XEMU_UWP
 /* Racing wheels are not SDL gamepads: each one plugged in gets a controller of its own here, bound like a newly
  * plugged-in gamepad (its last port, else the first free one), and goes again when it is unplugged. */
+/*
+ * Game Vault remote play: while a phone is connected and nothing is player 1 (no controller on the console, as when
+ * the TV is off), the phone becomes a controller of its own on port 1; it goes again when the phone does. With a
+ * controller on port 1, the phone's buttons are mixed into that one instead (xemu_input_update_controller).
+ */
+static void xemu_input_sync_uwp_phone(void)
+{
+    extern bool xemu_remote_phone_connected(void);
+    static ControllerState *phone;
+    bool want = xemu_remote_phone_connected();
+    if (want && !phone && !xemu_input_get_bound(0)) {
+        phone = malloc(sizeof(ControllerState));
+        memset(phone, 0, sizeof(ControllerState));
+        phone->type = INPUT_DEVICE_UWP_PHONE;
+        phone->name = "Phone controller";
+        phone->bound = -1;
+        phone->peripheral_types[0] = PERIPHERAL_NONE;
+        phone->peripheral_types[1] = PERIPHERAL_NONE;
+        QTAILQ_INSERT_TAIL(&available_controllers, phone, entry);
+        xemu_input_bind(0, phone, 0);
+        xemu_input_rebind_xmu(0);
+        uwp_log("input: the phone (remote play) is the controller on port 1");
+    } else if (!want && phone) {
+        if (phone->bound >= 0) {
+            xemu_input_bind(phone->bound, NULL, 0);
+        }
+        QTAILQ_REMOVE(&available_controllers, phone, entry);
+        for (int i = 0; i < 2; i++) {
+            if (phone->peripherals[i]) {
+                g_free(phone->peripherals[i]);
+            }
+        }
+        free(phone);
+        phone = NULL;
+        uwp_log("input: the phone's controller is gone");
+    }
+}
+
 static void xemu_input_sync_uwp_wheels(void)
 {
     int want = xemu_uwp_wheel_count(), have = 0;
@@ -815,6 +866,7 @@ void xemu_input_update_controllers(void)
     ControllerState *iter;
 #ifdef XEMU_UWP
     xemu_input_sync_uwp_wheels();
+    xemu_input_sync_uwp_phone();
 #endif
     QTAILQ_FOREACH(iter, &available_controllers, entry) {
         xemu_input_update_controller(iter);

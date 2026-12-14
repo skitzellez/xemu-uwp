@@ -529,7 +529,7 @@ void MainMenuInputView::Draw()
         ImGui::PushStyleColor(ImGuiCol_Header, tc);
 
         // a racing wheel (XEMU_UWP) has a fixed layout and no button map to edit
-        if (bound_state->type != INPUT_DEVICE_UWP_WHEEL &&
+        if (bound_state->type != INPUT_DEVICE_UWP_WHEEL && bound_state->type != INPUT_DEVICE_UWP_PHONE &&
             ImGui::CollapsingHeader("Input Mapping")) {
             float p = ImGui::GetFrameHeight() * 0.3;
             ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(p, p));

@@ -20,6 +20,7 @@ bool xemu_remote_start(const char *arg);
 bool xemu_remote_pad(uint32_t *buttons, int16_t *axis);
 bool xemu_remote_quit_requested(void);
 void xemu_remote_stop(void);
+bool xemu_remote_phone_connected(void);
 }
 
 static bool started;
@@ -100,6 +101,12 @@ void xemu_remote_stop(void)
         started = false;
         gvrp_stop();
     }
+}
+
+/* a phone is connected now (ui/xemu-input.c makes it player 1 when no controller is) */
+bool xemu_remote_phone_connected(void)
+{
+    return started && gvrp_active();
 }
 
 /* the D3D12 presenter's stream hooks (d3d12-presenter-compat.h) */

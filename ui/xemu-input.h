@@ -72,6 +72,7 @@ enum controller_input_device_type {
     INPUT_DEVICE_SDL_KEYBOARD,
     INPUT_DEVICE_SDL_GAMEPAD,
     INPUT_DEVICE_UWP_WHEEL,   // XEMU_UWP: a racing wheel (ui/xemu-uwp-wheel.c), not seen by SDL
+    INPUT_DEVICE_UWP_PHONE,   // XEMU_UWP: the phone of Game Vault remote play (ui/xemu-remote.cc), while it is connected
 };
 
 enum peripheral_type { PERIPHERAL_NONE, PERIPHERAL_XMU, PERIPHERAL_TYPE_COUNT };
