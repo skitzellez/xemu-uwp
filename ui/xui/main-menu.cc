@@ -27,9 +27,6 @@
 #include "xemu-hud.h"
 #include "misc.hh"
 #include "gl-helpers.hh"
-#ifdef CONFIG_D3D12
-#include "d3d12-textures.hh"
-#endif
 #include "reporting.hh"
 #include "qapi/error.h"
 #include "actions.hh"
@@ -1795,15 +1792,6 @@ void MainMenuAboutView::Draw()
     static const char *sys_info_text = NULL;
     if (sys_info_text == NULL) {
         const char *gl_shader_version, *gl_version, *gl_renderer, *gl_vendor;
-#ifdef CONFIG_D3D12
-        if (xemu_hud_uses_d3d12()) {
-            /* New graphics: no OpenGL context to ask */
-            gl_vendor = "Direct3D 12";
-            gl_renderer = XuiD3D12AdapterName();
-            gl_version = "New graphics";
-            gl_shader_version = "HLSL (DXC)";
-        } else
-#endif
         {
             gl_shader_version =
                 (const char *)glGetString(GL_SHADING_LANGUAGE_VERSION);

@@ -18,5 +18,4 @@ if opengl.found()
 endif
 subdir('glsl')
 subdir('vk')
-subdir('d3d12')
 specific_ss.add(nv2a_vsh_cpu)

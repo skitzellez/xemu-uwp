@@ -21,15 +21,11 @@
 #ifndef HW_NV2A_H
 #define HW_NV2A_H
 
-#include "hw/xbox/nv2a/display_frame.h"
-
 void nv2a_init(PCIBus *bus, int devfn, MemoryRegion *ram);
 void nv2a_context_init(void);
 int nv2a_get_framebuffer_surface(void);
 void nv2a_uwp_wait_display(void);
 void nv2a_release_framebuffer_surface(void);
-bool nv2a_get_display_frame(NV2ADisplayFrame *frame);
-void nv2a_release_display_frame(void);
 void nv2a_set_surface_scale_factor(unsigned int scale);
 unsigned int nv2a_get_surface_scale_factor(void);
 const uint8_t *nv2a_get_dac_palette(void);

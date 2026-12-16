@@ -65,9 +65,6 @@ elif host_os == 'windows'
 elif host_os == 'darwin'
   xemu_ss.add(files('xemu-os-utils-macos.m'))
 endif
-if d3d12.found()
-  xemu_ss.add(files('d3d12-presenter.cc', 'xemu-image.cc'), d3d12)
-endif
 if host_os == 'windows'
   # Game Vault remote play (gvrp_host.cpp): the picture to a linked phone through the hardware video encoder
   xemu_ss.add(files('xemu-remote.cc', 'gvrp_host.cpp'))

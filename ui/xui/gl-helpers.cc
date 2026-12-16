@@ -32,9 +32,6 @@
 #include <vector>
 
 #include "ui/shader/xemu-logo-frag.h"
-#ifdef CONFIG_D3D12
-#include "d3d12-textures.hh"
-#endif
 
 Fbo *controller_fbo, *xmu_fbo, *logo_fbo;
 /* New graphics (Direct3D 12 menus): no OpenGL context. The decals below are drawn by the CPU with the same shader
@@ -65,9 +62,6 @@ static CpuImage g_cpu_duke, g_cpu_s, g_cpu_xmu, g_cpu_logo;
 static const CpuImage *g_cpu_bound;
 static CpuBlend g_cpu_blend;
 static Fbo *g_cpu_target;
-#ifdef CONFIG_D3D12
-static XuiD3D12Texture *g_d3d12_icon;
-#endif
 
 typedef struct DecalShader_
 {
@@ -145,9 +139,6 @@ Fbo::Fbo(int width, int height)
 Fbo::~Fbo()
 {
     if (g_gl_helpers_off) {
-#ifdef CONFIG_D3D12
-        XuiD3D12TextureFree(d3d12_tex);
-#endif
         return;
     }
     glDeleteTextures(1, &tex);
@@ -159,14 +150,7 @@ ImTextureID Fbo::Texture()
     if (!g_gl_helpers_off) {
         return (ImTextureID)(intptr_t)tex;
     }
-#ifdef CONFIG_D3D12
-    if (d3d12_tex == NULL) {
-        d3d12_tex = XuiD3D12TextureNew(w, h);
-    }
-    return XuiD3D12TextureId(d3d12_tex);
-#else
     return (ImTextureID)0;
-#endif
 }
 
 void Fbo::Target()
@@ -194,16 +178,6 @@ void Fbo::Restore()
 {
     if (g_gl_helpers_off) {
         g_cpu_target = NULL;
-#ifdef CONFIG_D3D12
-        /* copied to the GPU only when the picture changed (sticks at rest, logo between sweeps) */
-        if (cpu != shown) {
-            shown = cpu;
-            if (d3d12_tex == NULL) {
-                d3d12_tex = XuiD3D12TextureNew(w, h);
-            }
-            XuiD3D12TextureUpdate(d3d12_tex, cpu.data());
-        }
-#endif
         return;
     }
     if (!blend) {
@@ -621,23 +595,10 @@ void InitCustomRenderingOff(void)
     controller_fbo = new Fbo(512, 512);
     xmu_fbo = new Fbo(512, 256);
     logo_fbo = new Fbo(512, 512);
-#ifdef CONFIG_D3D12
-    CpuImage icon;
-    LoadCpuImage(&icon, xemu_64x64_data, xemu_64x64_size, false);
-    g_d3d12_icon = XuiD3D12TextureNew(icon.w, icon.h);
-    XuiD3D12TextureUpdate(g_d3d12_icon, icon.px.data());
-#endif
 }
 
 ImTextureID IconTexture(int *width, int *height)
 {
-#ifdef CONFIG_D3D12
-    if (g_gl_helpers_off) {
-        *width = XuiD3D12TextureWidth(g_d3d12_icon);
-        *height = XuiD3D12TextureHeight(g_d3d12_icon);
-        return XuiD3D12TextureId(g_d3d12_icon);
-    }
-#endif
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, g_icon_tex);
     glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, width);
