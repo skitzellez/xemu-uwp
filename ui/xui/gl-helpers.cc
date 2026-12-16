@@ -1253,9 +1253,14 @@ void ScaleDimensions(int src_width, int src_height, int max_width, int max_heigh
     }
 }
 
+#include "gl-fsr.inc"
+
 void RenderFramebuffer(GLint tex, int width, int height, bool flip, float scale[2])
 {
     if (g_gl_helpers_off) {
+        return;
+    }
+    if (GvFsrRender(tex, width, height, flip, scale)) {
         return;
     }
     glActiveTexture(GL_TEXTURE0);
@@ -1359,6 +1364,9 @@ void RenderFramebuffer(GLint tex, int width, int height, bool flip)
     }
 
     RenderFramebuffer(tex, width, height, flip, scale);
+#ifdef XEMU_UWP
+    GvStreamFrame(width, height, scale);
+#endif
 }
 
 bool RenderFramebufferToPng(GLuint tex, bool flip, std::vector<uint8_t> &png, int max_width, int max_height)
