@@ -133,6 +133,7 @@ typedef struct PGRAPHRenderer {
         /* Optional: the FIFO loop's call, made with pfifo.lock held and
          * pg->lock not held; process_pending_reports is used when unset. */
         void (*process_pending_reports_fifo)(NV2AState *d);
+        void (*flush_pending_reports)(NV2AState *d);
         void (*surface_flush)(NV2AState *d);
         void (*surface_update)(NV2AState *d, bool upload, bool color_write, bool zeta_write);
         void (*set_surface_scale_factor)(NV2AState *d, unsigned int scale);
