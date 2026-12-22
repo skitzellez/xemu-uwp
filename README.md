@@ -160,6 +160,8 @@ Thank you for playing. 💙
 
 - **[xemu](https://xemu.app)** by Matt Borgerson and contributors, built on QEMU. All the emulation is theirs.
 - Xbox port by **[Skitzelles](https://github.com/skitzellez)**, written with an AI assistant (Claude).
+- **Direct3D 12 graphics** (the D3D12 renderer and presenter) by **[danprice142 (DanP142)](https://github.com/danprice142/xemu-uwp)**,
+  from his own Xbox port of xemu, used with his permission. Thank you!
 - **Sharper picture (FSR)**: AMD FidelityFX Super Resolution 1 (MIT), ported to OpenGL here.
 - [XboxEmulationHub](https://github.com/XboxEmulationHub) and SternXD for SDL3-uwp and mesa-uwp;
   [OXOS](https://github.com/kooscode/oxos) by kooscode for the free BIOS (before 0.9.1018.179:

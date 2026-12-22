@@ -494,6 +494,11 @@ static CONFIG_DISPLAY_RENDERER get_default_renderer(void)
         return CONFIG_DISPLAY_RENDERER_VULKAN;
     }
 #endif
+#ifdef CONFIG_D3D12
+    if (renderers[CONFIG_DISPLAY_RENDERER_D3D12]) {
+        return CONFIG_DISPLAY_RENDERER_D3D12;
+    }
+#endif
     fprintf(stderr, "Warning: No available renderer\n");
     return CONFIG_DISPLAY_RENDERER_NULL;
 }
@@ -523,6 +528,13 @@ void nv2a_context_init(void)
                 renderers[g_config.display.renderer]->name);
     }
 
+#ifdef CONFIG_D3D12
+    /* New graphics: no OpenGL context exists, so only its own (none) */
+    if (g_config.display.renderer == CONFIG_DISPLAY_RENDERER_D3D12) {
+        ensure_renderer_early_context_init(g_config.display.renderer);
+        return;
+    }
+#endif
     /* Classic: every renderer's contexts now, on the main thread, as before (the choice between OpenGL and
      * Vulkan is made after this) */
     for (int i = 0; i < ARRAY_SIZE(renderers); i++) {
@@ -634,6 +646,46 @@ static void nv2a_release_framebuffer_common(void)
 }
 
 void nv2a_release_framebuffer_surface(void)
+{
+    nv2a_release_framebuffer_common();
+}
+
+bool nv2a_get_display_frame(NV2ADisplayFrame *frame)
+{
+    NV2AState *d = g_nv2a;
+    PGRAPHState *pg = &d->pgraph;
+    bool acquired = false;
+
+    if (frame == NULL) {
+        return false;
+    }
+
+    memset(frame, 0, sizeof(*frame));
+
+    qemu_mutex_lock(&pg->renderer_lock);
+    assert(!pg->framebuffer_in_use);
+    if (pg->surface_scale_change_pending) {
+        unsigned int scale = pg->pending_surface_scale_factor;
+
+        pg->surface_scale_change_pending = false;
+        if (pg->renderer->ops.set_surface_scale_factor) {
+            pg->renderer->ops.set_surface_scale_factor(d, scale);
+        }
+    }
+    if (pg->renderer->ops.get_display_frame) {
+        pg->framebuffer_in_use = true;
+        acquired = pg->renderer->ops.get_display_frame(d, frame);
+        if (!acquired) {
+            pg->framebuffer_in_use = false;
+            qemu_cond_broadcast(&pg->framebuffer_released);
+        }
+    }
+    qemu_mutex_unlock(&pg->renderer_lock);
+
+    return acquired;
+}
+
+void nv2a_release_display_frame(void)
 {
     nv2a_release_framebuffer_common();
 }

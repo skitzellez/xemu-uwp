@@ -50,6 +50,11 @@
 #include "debug.hh"
 #include "welcome.hh"
 #include "menubar.hh"
+#ifdef CONFIG_D3D12
+#include <d3d12.h>
+#include <imgui_impl_dx12.h>
+#include "d3d12-textures.hh"
+#endif
 
 #if defined(XEMU_UWP) && __has_include("xemu-uwp-overlay.inc")
 /* the overlay */
@@ -247,6 +252,9 @@ static bool g_flip_req;
 static bool g_hud_ready;
 /* New graphics (Direct3D 12 renderer): menus drawn by ImGui's D3D12 backend into the presenter's frame */
 static bool g_hud_d3d12;
+#ifdef CONFIG_D3D12
+static ID3D12DescriptorHeap *g_d3d12_srv_heap;
+#endif
 
 
 static void InitializeStyle()
@@ -358,6 +366,65 @@ void xemu_hud_init_d3d12(SDL_Window *window, void *device,
                          void *command_queue, void *srv_heap,
                          uint64_t font_srv_cpu, uint64_t font_srv_gpu)
 {
+#ifdef CONFIG_D3D12
+    xemu_monitor_init();
+    g_vsync = g_config.display.window.vsync;
+    XuiD3D12TexturesInit(device, srv_heap);
+    InitCustomRenderingOff();
+
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+    io.IniFilename = NULL;
+
+    ImGui_ImplSDL3_InitForD3D(window);
+    ImGui_ImplDX12_InitInfo init_info;
+    init_info.Device = (ID3D12Device *)device;
+    init_info.CommandQueue = (ID3D12CommandQueue *)command_queue;
+    init_info.NumFramesInFlight = 3;
+    init_info.RTVFormat = DXGI_FORMAT_B8G8R8A8_UNORM;
+    init_info.DSVFormat = DXGI_FORMAT_UNKNOWN;
+    init_info.SrvDescriptorHeap = (ID3D12DescriptorHeap *)srv_heap;
+    init_info.LegacySingleSrvCpuDescriptor.ptr = (SIZE_T)font_srv_cpu;
+    init_info.LegacySingleSrvGpuDescriptor.ptr = (UINT64)font_srv_gpu;
+    /*
+     * The font texture keeps the one descriptor for good. ImGui's legacy single-descriptor wrapper allocates it
+     * once in Init but frees it on every InvalidateDeviceObjects, and the font manager invalidates on each
+     * rebuild: on a 4K screen the menus scale up and rebuild twice at start, the second free hit its assert and
+     * xemu stopped before the first frame (players with New graphics on a 4K TV).
+     */
+    init_info.SrvDescriptorAllocFn = [](ImGui_ImplDX12_InitInfo *info, D3D12_CPU_DESCRIPTOR_HANDLE *cpu,
+                                        D3D12_GPU_DESCRIPTOR_HANDLE *gpu) {
+        *cpu = info->LegacySingleSrvCpuDescriptor;
+        *gpu = info->LegacySingleSrvGpuDescriptor;
+    };
+    init_info.SrvDescriptorFreeFn = [](ImGui_ImplDX12_InitInfo *, D3D12_CPU_DESCRIPTOR_HANDLE,
+                                       D3D12_GPU_DESCRIPTOR_HANDLE) {};
+    g_d3d12_srv_heap = (ID3D12DescriptorHeap *)srv_heap;
+    g_hud_d3d12 = true;
+    if (!ImGui_ImplDX12_Init(&init_info)) {
+        fprintf(stderr, "New graphics: the menus could not start (ImGui_ImplDX12_Init)\n");
+        ImGui_ImplSDL3_Shutdown();
+        ImGui::DestroyContext();
+        g_hud_d3d12 = false;
+        return;
+    }
+    ImPlot::CreateContext();
+#ifdef XEMU_UWP
+    g_viewport_mgr.Update();
+    g_font_mgr.Update();
+#endif
+    g_last_scale = g_viewport_mgr.m_scale;
+    InitializeStyle();
+    g_main_menu.SetNextViewIndex(g_config.general.last_viewed_menu_index);
+    first_boot_window.is_open = g_config.general.show_welcome;
+    if (!ImGui_ImplDX12_CreateDeviceObjects()) {
+        fprintf(stderr, "New graphics: the menus could not start (ImGui_ImplDX12_CreateDeviceObjects)\n");
+    }
+    g_hud_ready = true;
+#endif
 }
 
 bool xemu_hud_is_initialized(void)
@@ -375,6 +442,11 @@ void xemu_hud_cleanup(void)
     if (!g_hud_ready) {
         return;
     }
+#ifdef CONFIG_D3D12
+    if (g_hud_d3d12) {
+        ImGui_ImplDX12_Shutdown();
+    } else
+#endif
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();
@@ -501,6 +573,11 @@ void xemu_hud_update(void)
 #endif
     }
 
+#ifdef CONFIG_D3D12
+    if (g_hud_d3d12) {
+        ImGui_ImplDX12_NewFrame();
+    } else
+#endif
     ImGui_ImplOpenGL3_NewFrame();
     io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
     ImGui_ImplSDL3_NewFrame();
@@ -705,6 +782,28 @@ void xemu_hud_render()
 /* New graphics: the menus into the presenter's command list (ui/xemu.c, d3d12_render_frame) */
 void xemu_hud_render_d3d12(void *command_list)
 {
+#ifdef CONFIG_D3D12
+    ID3D12GraphicsCommandList *cl = (ID3D12GraphicsCommandList *)command_list;
+    if (!g_hud_d3d12 || cl == NULL || g_d3d12_srv_heap == NULL) {
+        return;
+    }
+    ImGui::Render();
+    /* a picture that could not be made has texture 0: D3D12 would read descriptor 0 (the font), so those draws
+     * are dropped */
+    ImDrawData *dd = ImGui::GetDrawData();
+    for (int i = 0; i < dd->CmdListsCount; i++) {
+        for (ImDrawCmd &cmd : dd->CmdLists[i]->CmdBuffer) {
+            if (cmd.UserCallback == NULL && cmd.GetTexID() == (ImTextureID)0) {
+                cmd.ElemCount = 0;
+            }
+        }
+    }
+    XuiD3D12TexturesUpload(cl);
+    ID3D12DescriptorHeap *heaps[] = { g_d3d12_srv_heap };
+    cl->SetDescriptorHeaps(1, heaps);
+    ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), cl);
+    g_vsync = g_config.display.window.vsync;
+#endif
 }
 
 /* New graphics: the presenter saves the screenshot; this names the file */

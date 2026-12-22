@@ -1,13 +1,16 @@
 /*
  * Copyright (c) 2026 Skitzelles - part of xemu for Xbox Dev Mode (github.com/skitzellez/xemu-uwp). GPL-2.0-or-later.
  *
- * Stream hooks: the shown picture to Game Vault's remote play (ui/xemu-remote.cc) and the latency test below.
+ * New graphics presenter: the build it came from (danprice142's Xbox port of
+ * xemu, github.com/danprice142/xemu-uwp)
+ * also streams the picture and aims a light gun. Ours streams to Game Vault's remote play (ui/xemu-remote.cc);
+ * the light gun stand-in keeps the presenter code as written.
  */
 #include <stdbool.h>
 #include <stdint.h>
 
-#ifndef UI_XEMU_STREAM_H
-#define UI_XEMU_STREAM_H
+#ifndef UI_D3D12_PRESENTER_COMPAT_H
+#define UI_D3D12_PRESENTER_COMPAT_H
 
 typedef void (*XemuStreamFrameRelease)(void *opaque);
 

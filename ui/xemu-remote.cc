@@ -3,7 +3,7 @@
  *
  * Remote play: Game Vault starts a game with "remote=<port>.<token>" when a linked phone (Game Vault for Android /
  * iPhone, FROM XBOX) asked for it. xemu then listens for that phone (gvrp_host.cpp, protocol 1 in Game Vault's
- * remote-stream/PROTOCOL.md), sends it the picture the display reads back each frame (ui/xui/gl-fsr.inc), and takes the phone's
+ * remote-stream/PROTOCOL.md), sends it the picture the D3D12 presenter reads back each frame, and takes the phone's
  * controller as player 1 next to the TV's.
  */
 
@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "xemu-stream.h"
+#include "d3d12-presenter-compat.h"
 
 extern "C" {
 void uwp_log(const char *fmt, ...);
@@ -109,7 +109,7 @@ bool xemu_remote_phone_connected(void)
     return started && gvrp_active();
 }
 
-/* stream hooks (xemu-stream.h) */
+/* the D3D12 presenter's stream hooks (d3d12-presenter-compat.h) */
 bool xemu_stream_is_active(void)
 {
     return (started && gvrp_active()) || xemu_uwp_latency_probe == 1;

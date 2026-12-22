@@ -33,11 +33,15 @@
 #include "texture.h"
 #include "util.h"
 #include "vsh_regs.h"
+#include "hw/xbox/nv2a/display_frame.h"
 
 typedef struct NV2AState NV2AState;
 typedef struct PGRAPHNullState PGRAPHNullState;
 typedef struct PGRAPHGLState PGRAPHGLState;
 typedef struct PGRAPHVkState PGRAPHVkState;
+#ifdef CONFIG_D3D12
+typedef struct PGRAPHD3D12State PGRAPHD3D12State;
+#endif
 
 typedef struct VertexAttribute {
     bool dma_select;
@@ -134,6 +138,7 @@ typedef struct PGRAPHRenderer {
         void (*set_surface_scale_factor)(NV2AState *d, unsigned int scale);
         unsigned int (*get_surface_scale_factor)(NV2AState *d);
         int (*get_framebuffer_surface)(NV2AState *d);
+        bool (*get_display_frame)(NV2AState *d, NV2ADisplayFrame *frame);
         GPUProperties *(*get_gpu_properties)(void);
     } ops;
 } PGRAPHRenderer;
@@ -321,6 +326,9 @@ typedef struct PGRAPHState {
         PGRAPHNullState *null_renderer_state;
         PGRAPHGLState *gl_renderer_state;
         PGRAPHVkState *vk_renderer_state;
+#ifdef CONFIG_D3D12
+        PGRAPHD3D12State *d3d12_renderer_state;
+#endif
     };
     /* Raised by every method and register write that can change drawing
      * state; not by vertex data, indices, shader constants or begin/end.

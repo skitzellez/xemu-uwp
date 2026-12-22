@@ -44,6 +44,9 @@
 #include "block/block.h"
 #include "system/system.h"
 #include "xui/xemu-hud.h"
+#ifdef CONFIG_D3D12
+#include "d3d12-presenter.h"
+#endif
 #include "xemu-input.h"
 #include "xemu-xbe.h"
 #include "xemu-settings.h"
@@ -108,6 +111,9 @@ struct xemu_console {
     int ignore_hotkeys;
     SDL_GLContext winctx;
     QKbdState *kbd;
+#ifdef CONFIG_D3D12
+    XemuD3D12Presenter *d3d12_presenter;
+#endif
 };
 
 #ifdef _WIN32
@@ -1004,6 +1010,96 @@ static void gl_render_frame(struct xemu_console *scon)
 #endif
 }
 
+#ifdef CONFIG_D3D12
+static void d3d12_report_error(struct xemu_console *scon, const char *operation)
+{
+    static char last_error[512];
+    const char *error = xemu_d3d12_presenter_get_error(scon->d3d12_presenter);
+
+    if (error && g_strcmp0(error, last_error) != 0) {
+        fprintf(stderr, "New graphics presenter: %s failed: %s\n", operation, error);
+        g_strlcpy(last_error, error, sizeof(last_error));
+    }
+}
+
+/* New graphics: one frame through the Direct3D 12 presenter (game picture, then the menus on top) */
+static void d3d12_render_frame(struct xemu_console *scon)
+{
+    static bool rendering;
+    NV2ADisplayFrame frame;
+    char *screenshot_path;
+
+    if (qatomic_xchg(&rendering, true) || qatomic_read(&qemu_exiting)) {
+        return;
+    }
+    if (scon->d3d12_presenter) {
+        /* before taking the frame, so the one shown is the newest */
+        xemu_d3d12_presenter_wait_frame_latency(scon->d3d12_presenter);
+        /* frame generation at 120 Hz: the game frame held back after a made picture, without asking the game
+         * for one (that waits for its next frame) */
+        if (xemu_d3d12_presenter_has_held_frame(scon->d3d12_presenter)) {
+            if (xemu_d3d12_presenter_begin_frame(scon->d3d12_presenter, NULL)) {
+                xemu_main_loop_lock();
+                xemu_hud_update();
+                xemu_main_loop_unlock();
+                xemu_hud_render_d3d12(xemu_d3d12_presenter_get_command_list(scon->d3d12_presenter));
+                if (!xemu_d3d12_presenter_end_frame(scon->d3d12_presenter, g_config.display.window.vsync)) {
+                    d3d12_report_error(scon, "end frame");
+                }
+            }
+            qatomic_set(&rendering, false);
+            return;
+        }
+    }
+    UWP_PROF_BEGIN(t_getfb);
+    bool acquired = nv2a_get_display_frame(&frame);
+    UWP_PROF_END(UI_GETFB, t_getfb);
+    if (!acquired) {
+        qatomic_set(&rendering, false);
+        return;
+    }
+    if (scon->d3d12_presenter == NULL) {
+        scon->d3d12_presenter = xemu_d3d12_presenter_create(scon->real_window);
+    }
+    if (!xemu_d3d12_presenter_begin_frame(scon->d3d12_presenter, &frame)) {
+        d3d12_report_error(scon, "begin frame");
+        goto out;
+    }
+    if (!xemu_hud_is_initialized()) {
+        xemu_hud_init_d3d12(scon->real_window,
+                            xemu_d3d12_presenter_get_device(scon->d3d12_presenter),
+                            xemu_d3d12_presenter_get_command_queue(scon->d3d12_presenter),
+                            xemu_d3d12_presenter_get_srv_heap(scon->d3d12_presenter),
+                            xemu_d3d12_presenter_get_font_srv_cpu(scon->d3d12_presenter),
+                            xemu_d3d12_presenter_get_font_srv_gpu(scon->d3d12_presenter));
+    }
+    xemu_main_loop_lock();
+    xemu_hud_update();
+    xemu_main_loop_unlock();
+    UWP_PROF_BEGIN(t_hud);
+    xemu_hud_render_d3d12(xemu_d3d12_presenter_get_command_list(scon->d3d12_presenter));
+    UWP_PROF_END(UI_HUD, t_hud);
+    screenshot_path = xemu_hud_take_screenshot_path();
+    if (screenshot_path) {
+        if (!xemu_d3d12_presenter_request_screenshot(scon->d3d12_presenter, screenshot_path)) {
+            d3d12_report_error(scon, "screenshot");
+        }
+        g_free(screenshot_path);
+    }
+    UWP_PROF_BEGIN(t_swap);
+    if (!xemu_d3d12_presenter_end_frame(scon->d3d12_presenter, g_config.display.window.vsync)) {
+        d3d12_report_error(scon, "end frame");
+    }
+    UWP_PROF_END(UI_SWAP, t_swap);
+out:
+    nv2a_release_display_frame();
+    qatomic_set(&rendering, false);
+    /* no picture from the game yet and no vsync to pace the loop: do not spin */
+    if (frame.type == NV2A_DISPLAY_FRAME_NONE && !g_config.display.window.vsync) {
+        SDL_Delay(16);
+    }
+}
+#endif
 
 /* Frame Rate lock (Game Vault's Game Settings, link fpslock=, or the in-game menu): 30 = a picture every 2nd
  * screen refresh, 60 = every refresh, so a game's frames come out at an even pace instead of a 29-31 flutter
@@ -1024,11 +1120,21 @@ unsigned xemu_uwp_sync_interval(bool vsync)
 /* for the frame-rate counter: which graphics draw the game */
 bool xemu_uwp_renderer_is_d3d12(void)
 {
+#ifdef CONFIG_D3D12
+    return m_use_d3d12;
+#else
     return false;
+#endif
 }
 
 static void render_frame(struct xemu_console *scon)
 {
+#ifdef CONFIG_D3D12
+    if (m_use_d3d12) {
+        d3d12_render_frame(scon);
+        return;
+    }
+#endif
     gl_render_frame(scon);
 }
 
@@ -1120,6 +1226,41 @@ static void poll_events(struct xemu_console *scon)
     xemu_main_loop_unlock();
 }
 
+#ifdef CONFIG_D3D12
+/*
+ * danprice142's Direct3D 12 renderer or OpenGL through Mesa, fixed for the session. Console: OpenGL unless
+ * use-d3d12.txt is next to xemu.toml or the launch link says gfx=d3d12; elsewhere by the renderer setting.
+ */
+static bool use_d3d12_renderer(void)
+{
+#ifdef XEMU_UWP
+    gchar *dir = g_path_get_dirname(xemu_settings_get_path());
+    gchar *marker = g_build_filename(dir, "use-d3d12.txt", NULL);
+    bool on = g_file_test(marker, G_FILE_TEST_EXISTS);
+    g_free(marker);
+    g_free(dir);
+    /* or the launch link (Game Vault, per game): gfx=d3d12 / gfx=classic. gfx=new is not a choice: Game Vault up to
+     * 0.16.1.3570 sends it with every game by default, so it keeps OpenGL. The link arrives through the event
+     * queue just after start; it is only looked at here, uwp_startup_disc takes it. */
+    for (int i = 0; i < 200 && !SDL_GetHint("SDL_WINRT_ACTIVATION_URI"); i++) {
+        SDL_PumpEvents();
+        SDL_Delay(10);
+    }
+    const char *uri = SDL_GetHint("SDL_WINRT_ACTIVATION_URI");
+    const char *q = uri ? strchr(uri, '?') : NULL;
+    for (const char *p = q; p && *p; p = strchr(p + 1, '&')) {
+        if (g_str_has_prefix(p + 1, "gfx=d3d12")) {
+            on = true;
+        } else if (g_str_has_prefix(p + 1, "gfx=classic")) {
+            on = false;
+        }
+    }
+    return on;
+#else
+    return g_config.display.renderer == CONFIG_DISPLAY_RENDERER_D3D12;
+#endif
+}
+#endif
 
 static void display_very_early_init(DisplayOptions *o)
 {
@@ -1165,6 +1306,14 @@ static void display_very_early_init(DisplayOptions *o)
 #endif
     SDL_SetHint(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, "0");
 
+#ifdef CONFIG_D3D12
+    m_use_d3d12 = use_d3d12_renderer();
+    if (m_use_d3d12) {
+        g_config.display.renderer = CONFIG_DISPLAY_RENDERER_D3D12;
+    } else if (g_config.display.renderer == CONFIG_DISPLAY_RENDERER_D3D12) {
+        g_config.display.renderer = CONFIG_DISPLAY_RENDERER_OPENGL;   /* saved by a New graphics session */
+    }
+#endif
 
     // Initialize rendering context
     SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
@@ -2606,7 +2755,7 @@ static void uwp_press_poll(void)
         xemu_uwp_latency_probe = xemu_uwp_test_file_exists("latency-probe.txt") ? 1 : 0;
     }
     if (xemu_uwp_latency_probe == 1 && (mask || uwp_press_stick_axis[uwp_press_next - 1] >= 0)) {
-        xemu_uwp_probe_press_us = g_get_monotonic_time();   /* latency-probe.txt: ui/xemu-stream.h */
+        xemu_uwp_probe_press_us = g_get_monotonic_time();   /* latency-probe.txt: ui/d3d12-presenter-compat.h */
         uwp_log("probe: press %d (buttons 0x%x, stick %d)", uwp_press_next - 1, mask, uwp_press_stick_axis[uwp_press_next - 1]);
     }
     uint16_t hold = uwp_press_hold_mask[uwp_press_next - 1];
@@ -3110,6 +3259,22 @@ static uint32_t uwp_title_id(const char *key);
  */
 static bool uwp_prep_status(int *done, int *total)
 {
+#ifdef CONFIG_D3D12
+    if (m_use_d3d12) {
+        NV2AShaderPrecompileStatus st;
+        *done = *total = 0;
+        if (!uwp_title_key[0]) {
+            return false;   /* no game ID from Game Vault: no list of its own */
+        }
+        nv2a_shader_precompile_status(&st);
+        if (st.title_id != uwp_title_id(uwp_title_key) || st.state == NV2A_SHADER_PRECOMPILE_LOADING) {
+            return true;
+        }
+        *done = st.done + st.failed;
+        *total = st.total;
+        return st.state == NV2A_SHADER_PRECOMPILE_COMPILING;
+    }
+#endif
     return xemu_uwp_warm_status(done, total);
 }
 
@@ -3146,6 +3311,11 @@ static uint64_t uwp_prepare_tick(void)
         uwp_prep_t0 = SDL_GetTicks();
         xemu_uwp_prep_total = total;
         xemu_uwp_prep_on = true;
+#ifdef CONFIG_D3D12
+        if (m_use_d3d12) {
+            nv2a_shader_precompile_set_foreground(true);   /* the console waits: every CPU but one builds */
+        }
+#endif
         uwp_log("shader preparing: holding the start for %d shaders (%d ready)", total, done);
         return 0;
     }
@@ -3173,6 +3343,11 @@ static uint64_t uwp_prepare_tick(void)
     }
     uwp_prep = UWP_PREP_OVER;
     xemu_uwp_prep_on = false;
+#ifdef CONFIG_D3D12
+    if (m_use_d3d12) {
+        nv2a_shader_precompile_set_foreground(false);   /* the rest, if any, behind the running game */
+    }
+#endif
     uwp_log("shader preparing: %d of %d ready after %llu ms (%s)", done, total, (unsigned long long)held, why);
     return held;
 }
@@ -4914,7 +5089,7 @@ const char *xemu_uwp_config_mac(void)
 }
 
 /* a test file next to the log (LocalState/xemu/xemu); only the Device Portal can put one there */
-int xemu_uwp_latency_probe = -1;     /* testing: latency-probe.txt (ui/xemu-stream.h) */
+int xemu_uwp_latency_probe = -1;     /* testing: latency-probe.txt (ui/d3d12-presenter-compat.h) */
 int64_t xemu_uwp_probe_press_us = 0;
 bool xemu_uwp_test_file_exists(const char *name);
 bool xemu_uwp_test_file_exists(const char *name)
@@ -7525,6 +7700,17 @@ int main(int argc, char **argv)
             xemu_patches_tick();
             xemu_main_loop_unlock();
         }
+#ifdef CONFIG_D3D12
+        if (m_use_d3d12) {
+            /* New graphics: its pipeline list is kept per game (Game Vault's tid=), and built at the start */
+            static char d3d12_title[sizeof(uwp_title_key)];
+            if (strcmp(d3d12_title, uwp_title_key)) {
+                g_strlcpy(d3d12_title, uwp_title_key, sizeof(d3d12_title));
+                nv2a_shader_cache_set_title(uwp_title_id(uwp_title_key));
+                uwp_log("New graphics: pipeline list for %s", uwp_title_key);
+            }
+        }
+#endif
         if ((uwp_frames & 7) == 0) {
             uwp_poll_quit_combo();
             if (xemu_remote_quit_requested()) {

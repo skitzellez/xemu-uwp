@@ -5,7 +5,11 @@
 extern "C" int xemu_uwp_thread_busy(const char *name, int slot);
 extern "C" void uwp_log(const char *fmt, ...);
 extern "C" bool xemu_uwp_renderer_is_d3d12(void);
+#ifdef CONFIG_D3D12
+extern "C" volatile uint32_t xemu_fg_made_count; // ui/d3d12-framegen.inc
+#else
 static volatile uint32_t xemu_fg_made_count; // no frame generation without the D3D12 presenter
+#endif
 
 static void uwp_overlay(void)
 {
