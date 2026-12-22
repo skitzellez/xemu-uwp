@@ -1228,20 +1228,19 @@ static void poll_events(struct xemu_console *scon)
 
 #ifdef CONFIG_D3D12
 /*
- * danprice142's Direct3D 12 renderer or OpenGL through Mesa, fixed for the session. Console: OpenGL unless
- * use-d3d12.txt is next to xemu.toml or the launch link says gfx=d3d12; elsewhere by the renderer setting.
+ * danprice142's Direct3D 12 renderer or OpenGL through Mesa, fixed for the session. Console: Direct3D 12 unless
+ * use-mesa.txt is next to xemu.toml or the launch link says gfx=classic; elsewhere by the renderer setting.
  */
 static bool use_d3d12_renderer(void)
 {
 #ifdef XEMU_UWP
     gchar *dir = g_path_get_dirname(xemu_settings_get_path());
-    gchar *marker = g_build_filename(dir, "use-d3d12.txt", NULL);
-    bool on = g_file_test(marker, G_FILE_TEST_EXISTS);
+    gchar *marker = g_build_filename(dir, "use-mesa.txt", NULL);
+    bool on = !g_file_test(marker, G_FILE_TEST_EXISTS);
     g_free(marker);
     g_free(dir);
-    /* or the launch link (Game Vault, per game): gfx=d3d12 / gfx=classic. gfx=new is not a choice: Game Vault up to
-     * 0.16.1.3570 sends it with every game by default, so it keeps OpenGL. The link arrives through the event
-     * queue just after start; it is only looked at here, uwp_startup_disc takes it. */
+    /* or the launch link (Game Vault, per game): gfx=new (or gfx=d3d12) / gfx=classic. The link arrives through the
+     * event queue just after start; it is only looked at here, uwp_startup_disc takes it. */
     for (int i = 0; i < 200 && !SDL_GetHint("SDL_WINRT_ACTIVATION_URI"); i++) {
         SDL_PumpEvents();
         SDL_Delay(10);
@@ -1249,7 +1248,7 @@ static bool use_d3d12_renderer(void)
     const char *uri = SDL_GetHint("SDL_WINRT_ACTIVATION_URI");
     const char *q = uri ? strchr(uri, '?') : NULL;
     for (const char *p = q; p && *p; p = strchr(p + 1, '&')) {
-        if (g_str_has_prefix(p + 1, "gfx=d3d12")) {
+        if (g_str_has_prefix(p + 1, "gfx=new") || g_str_has_prefix(p + 1, "gfx=d3d12")) {
             on = true;
         } else if (g_str_has_prefix(p + 1, "gfx=classic")) {
             on = false;
