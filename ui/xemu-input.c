@@ -410,6 +410,44 @@ void xemu_save_peripheral_settings(int player_index, int peripheral_index,
         peripheral_parameter == NULL ? "" : peripheral_parameter);
 }
 
+#ifdef XEMU_UWP
+/*
+ * The only controller is player 1. A controller goes back to the port it had last time, so one that was once the
+ * second (two were on) stayed player 2 when used alone, with nobody on port 1. A second after a controller came
+ * (the others of that moment have come too): the one gamepad there is, on another port with port 1 empty, moves to
+ * port 1 and that is remembered. Only then: a port chosen in the menu afterwards stays, and so does player 2 when
+ * player 1's controller goes in the middle of a game.
+ */
+static uint64_t uwp_port1_check;
+
+static void xemu_input_sync_uwp_port1(void)
+{
+    if (!uwp_port1_check || SDL_GetTicks() < uwp_port1_check) {
+        return;
+    }
+    uwp_port1_check = 0;
+    if (xemu_input_get_bound(0)) {
+        return;
+    }
+    ControllerState *iter, *only = NULL;
+    QTAILQ_FOREACH(iter, &available_controllers, entry) {
+        if (iter->type == INPUT_DEVICE_SDL_KEYBOARD) {
+            continue;
+        }
+        if (only) {
+            return;
+        }
+        only = iter;
+    }
+    if (!only || only->type != INPUT_DEVICE_SDL_GAMEPAD || only->bound < 1) {
+        return;
+    }
+    uwp_log("input: the only controller was on port %d with port 1 empty: moved to port 1", only->bound + 1);
+    xemu_input_bind(0, only, 1);
+    xemu_input_rebind_xmu(0);
+}
+#endif
+
 void xemu_input_process_sdl_events(const SDL_Event *event)
 {
     if (event->type == SDL_EVENT_GAMEPAD_ADDED) {
@@ -444,6 +482,9 @@ void xemu_input_process_sdl_events(const SDL_Event *event)
 
         QTAILQ_INSERT_TAIL(&available_controllers, new_con, entry);
         xemu_input_bindings_reload_map(new_con);
+#ifdef XEMU_UWP
+        uwp_port1_check = SDL_GetTicks() + 1000;
+#endif
 
         // Do not replace binding for a currently bound device. In the case that
         // the same GUID is specified multiple times, on different ports, allow
@@ -867,6 +908,7 @@ void xemu_input_update_controllers(void)
 #ifdef XEMU_UWP
     xemu_input_sync_uwp_wheels();
     xemu_input_sync_uwp_phone();
+    xemu_input_sync_uwp_port1();
 #endif
     QTAILQ_FOREACH(iter, &available_controllers, entry) {
         xemu_input_update_controller(iter);
