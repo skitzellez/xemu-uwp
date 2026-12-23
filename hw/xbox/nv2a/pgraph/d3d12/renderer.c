@@ -3877,6 +3877,7 @@ static PGRAPHRenderer pgraph_d3d12_renderer = {
         .pre_shutdown_wait = pgraph_d3d12_pre_shutdown_wait,
         .process_pending = pgraph_d3d12_process_pending,
         .process_pending_reports = pgraph_d3d12_process_pending_reports,
+        .flush_pending_reports = pgraph_d3d12_process_pending_reports,
         .process_pending_reports_fifo =
             pgraph_d3d12_process_pending_reports_fifo,
         .surface_update = pgraph_d3d12_surface_update,
